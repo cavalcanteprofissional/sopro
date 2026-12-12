@@ -5,7 +5,8 @@ gerar o executável portátil. É o equivalente a `npm run dev`, porém em Pytho
 ambiente virtual. Complementa o `09` (empacotamento) e antecipa a Fase 4 do `04`.
 
 > Status: **especificação executável**. O task runner (`scripts/tasks.py`), o modo
-> demonstração e o build portátil já existem e estão validados.
+> demonstração, o build portátil, o instalador e a versão única em `sopro.__version__` já
+> existem; o workflow de release está em preparação para a `0.1.2`.
 
 ## 1. Ambiente
 
@@ -44,7 +45,7 @@ ambiente corrente. Argumentos extras são repassados ao comando.
 | `test` | `python -m pytest -q` |
 | `bench` | `python -m sopro.app.benchmark_cli ...` |
 | `validate` | `python -m sopro.core.glossary.validate ...` |
-| `build` | `scripts/build-windows.ps1` (executável portátil) |
+| `build` | `scripts/build-windows.ps1` (portátil + instalador + hashes) |
 | `install` | `pip install -e ".[dev,ui,audio,stt,secrets]"` |
 
 ```bash
@@ -85,12 +86,19 @@ Para validar o app congelado sem reabrir o build, o modo demo aceita o truque de
 ## 5. Empacotamento local
 
 ```powershell
-python -m pip install -e ".[packaging]"
-python scripts/tasks.py build            # gera dist/Sopro/, dist/Sopro-<v>-portable.zip e SHA256SUMS.txt
+python -m pip install -e ".[dev,ui,audio,stt,secrets,packaging]"
+python scripts/tasks.py build
+# lê src/sopro/__init__.py e gera:
+#   dist/Sopro-<v>-windows-x64-portable.zip
+#   dist/Sopro-<v>-windows-x64-setup.exe
+#   dist/build-info.json
+#   dist/SHA256SUMS.txt
 ```
 
 O build é *onedir*: embute código, dados e dependências nativas, **não** embute os modelos
-(baixados no 1º uso). Detalhes, instalador (Inno Setup) e CI de release: [docs/09](09-empacotamento-e-release.md).
+(baixados no 1º uso). Use `-SkipTests`, `-SkipInstaller` ou `-Iscc <caminho>` quando
+necessário. Detalhes, instalador (Inno Setup) e CI de release:
+[docs/09](09-empacotamento-e-release.md).
 
 ## 6. Dois "sem instalar"
 
@@ -98,8 +106,9 @@ Há duas coisas distintas que não exigem instalador, e não devem ser confundid
 
 1. **Desenvolver a partir do fonte** — `python -m sopro` dentro do `.venv` (§3). Requer
    Python e as dependências instaladas localmente.
-2. **Executável portátil** — extrair `Sopro-<v>-portable.zip` e rodar `Sopro/Sopro.exe`
-   (§5). Não exige Python, não escreve no registro e pode rodar de um pendrive.
+2. **Executável portátil** — extrair `Sopro-<v>-windows-x64-portable.zip` e rodar
+   `Sopro/Sopro.exe` (§5). Não exige Python, não escreve no registro e pode rodar de um
+   pendrive.
 
 ## 7. uv (opcional)
 
@@ -117,6 +126,17 @@ O `uv.lock` é opcional e não é mantido pelo protótipo; quando quiser travar 
 ## 8. Integração contínua
 
 O workflow [`.github/workflows/release.yml`](../.github/workflows/release.yml) dispara em
-tag `v*`: instala os extras, roda `pytest` e `sopro-validate-glossary`, gera o build
-PyInstaller, o instalador Inno Setup, o zip portátil e o `SHA256SUMS.txt`, e publica tudo
-numa GitHub Release.
+tag `v*`: valida a tag contra `sopro.__version__`, instala os extras, roda `pytest` e
+`sopro-validate-glossary`, gera portátil + instalador + `build-info.json` +
+`SHA256SUMS.txt` e cria uma GitHub Release **draft**. A publicação é manual após o reteste.
+
+## 9. Versão e commits
+
+- A **única** fonte da versão é `__version__` em `src/sopro/__init__.py`; o `pyproject.toml`
+  usa `dynamic = ["version"]`.
+- Antes de commitar uma correção compatível, incremente **PATCH** (ex.: `0.1.1` → `0.1.2`) e
+  atualize o `CHANGELOG.md`.
+- `tests/test_version.py` protege o formato e a configuração dinâmica.
+- A tag anotada `vX.Y.Z` só é criada depois do commit da versão e da validação manual.
+- O projeto permanece em `0.x` (pré-release) até o mantenedor autorizar a `1.0.0`; não usar
+  `1.2.4` nem outro número de exemplo.

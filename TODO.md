@@ -39,12 +39,34 @@ auditiva de B3.
 
 **Tarefa inicial da próxima sessão — revisar antes de avançar:**
 
-1. Reteste manual no portátil 0.1.1: hotword “sopro”, trilhas tri-state, tema dark-tech,
-   captura loopback/microfone (A5.1) e som do pop-up. Build, ícone e hashes já verificados.
-   Roteiro detalhado em `docs/roadmap/14-testes-e-qualidade.md` (§ Roteiro manual — 0.1.1).
+1. Reteste manual no portátil 0.1.2: confirmar que a captura inicia sem o erro de
+   `default_sample_rate`, além de hotword “sopro”, trilhas tri-state, tema dark-tech,
+   captura loopback/microfone (A5.1) e som do pop-up. Roteiro em
+   `docs/roadmap/14-testes-e-qualidade.md` (§ Roteiro manual — 0.1.1).
 2. Validar auditivamente **B3** (som de bolha já implementado em `core/audio/chime.py`).
 3. Iniciar a **Fase 7** pelo F7.0 (Clerk, Neon, R2 e Worker) após revisar o plano abaixo;
    a Fase 6 (curadoria) continua planejada.
+
+## Nona rodada — Captura fantasma e versionamento 0.1.2 (EM ANDAMENTO)
+
+Derivada do reteste do portátil `0.1.1`: a captura falhava com
+`falha ao iniciar a captura: default_sample_rate deve ser positivo`. A causa era um
+dispositivo WASAPI fantasma (índice 24, sem canais e com taxa 0) classificado como loopback.
+
+- [x] Reproduzir no hardware: 25 dispositivos, índices 18 e 24 inválidos; loopback padrão 23.
+- [x] Corrigir `WindowsAudioSource` (sem canais, taxa inválida, canal de entrada, fallback
+  48 kHz, validação do loopback padrão e `ValueError` → `AudioUnavailable`).
+- [x] Testes de regressão do fantasma, dispositivo ilegível e contrato `default_sample_rate=0`.
+- [x] Fonte única da versão em `src/sopro/__init__.py` (`0.1.2`), `pyproject.toml` dinâmico
+  e `tests/test_version.py`.
+- [x] Assets versionados `windows-x64`, `build-info.json`, workflow draft/pré-release e
+  documentação (`docs/09`, `docs/10`, README, CHANGELOG).
+- [x] Rodar a suíte completa e o gate local: `pytest` **487**, `compileall` OK e validador
+  com 0 erros/1 aviso (seed ainda sem termos revisados).
+- [ ] Gerar os artefatos `0.1.2` e conferir hashes/smoke.
+- [ ] Commitar/pushar; tag `v0.1.2` somente após o reteste manual.
+- [ ] Reteste manual: captura inicia no portátil, T1/T4/T5 e hotword.
+- [ ] Publicar a release (pré-release) depois da validação; `1.0.0` só com autorização.
 
 ## Oitava rodada — Áudio, hotword fixa e identidade de fonte (EM ANDAMENTO)
 

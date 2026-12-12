@@ -5,6 +5,31 @@ Todas as mudanças relevantes deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto
 adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.1.2] - 2026-12-12
+
+### Fixed
+- **Captura não falha mais com dispositivo fantasma**: `WindowsAudioSource` ignora entradas
+  WASAPI sem canais ou com taxa inválida, exige canal de entrada para loopback e usa fallback
+  de 48 kHz quando `defaultSampleRate` não é positivo. O erro
+  `falha ao iniciar a captura: default_sample_rate deve ser positivo` não interrompe mais o
+  app; `start()` converte `ValueError` residual em `AudioUnavailable`.
+- **Contrato protegido**: testes cobrem loopback fantasma, dispositivo ilegível, fallback de
+  loopback padrão e `DeviceInfo(default_sample_rate=0)`.
+
+### Added
+- **`build-info.json`** nos assets, com versão, commit, estado dirty, data UTC, Python,
+  PyInstaller, Inno Setup e SO.
+- **`tests/test_version.py`** para formato SemVer e fonte única da versão.
+- **Versionamento por build**: instalador e portátil passam a usar
+  `Sopro-<versão>-windows-x64-{setup.exe,portable.zip}`; release draft com pré-release em
+  `0.x`.
+
+### Changed
+- **Fonte única da versão**: `src/sopro/__init__.py` (`0.1.2`) é lida pelo
+  `pyproject.toml` via `dynamic = ["version"]`, pelo build, pelo instalador e pelo workflow.
+- Documentação de release/versionamento atualizada (`docs/09`, `docs/10`, README e
+  CHANGELOG); `1.0.0` permanece reservada para a primeira versão estável.
+
 ## [Unreleased]
 
 ### Added
@@ -69,7 +94,6 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **README consolidado**: o README da raiz passa a ser o único do projeto e incorpora o mapa de
   fluxos (`docs/roadmap/`), o índice do anteprojeto, a descrição do pacote de domínio e as
   trilhas. Os READMEs de subpastas foram removidos.
-- Versão do pacote alinhada em `src/sopro/__init__.py` (`0.1.1`).
 
 ### Fixed
 - **Som do pop-up inaudível**: `sound.py` não combina mais `SND_MEMORY` com `SND_ASYNC`;
@@ -353,5 +377,7 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   estado da arte (`03`), roadmap (`04`), prompts (`05`), referências (`06`) e formato do
   glossário seed (`07`).
 
-[Unreleased]: https://example.com/sopro/compare/v0.0.0...HEAD
+[Unreleased]: https://example.com/sopro/compare/v0.1.2...HEAD
+[0.1.2]: https://example.com/sopro/releases/tag/v0.1.2
+[0.1.1]: https://example.com/sopro/releases/tag/v0.1.1
 [0.0.0]: https://example.com/sopro/releases/tag/v0.0.0

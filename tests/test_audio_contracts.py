@@ -64,6 +64,13 @@ def test_device_info_validates():
     with pytest.raises(ValueError):
         DeviceInfo(id="0", name="x", kind=DeviceKind.INPUT, channels=0)
     with pytest.raises(ValueError):
+        DeviceInfo(
+            id="0",
+            name="x",
+            kind=DeviceKind.INPUT,
+            default_sample_rate=0,
+        )
+    with pytest.raises(ValueError):
         DeviceInfo(id="0", name="x", kind=DeviceKind.INPUT, source="line")
 
 

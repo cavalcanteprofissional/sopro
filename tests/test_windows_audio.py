@@ -37,6 +37,14 @@ _OUTPUT = {
 }
 _DEVICES = [_MIC, _LOOPBACK, _OUTPUT]
 
+_GHOST_LOOPBACK = {
+    "name": "",
+    "maxInputChannels": 0,
+    "maxOutputChannels": 0,
+    "defaultSampleRate": 0.0,
+    "isLoopbackDevice": True,
+}
+
 
 class FakeStream:
     def __init__(self):
@@ -55,10 +63,17 @@ class FakePyAudio:
     paContinue = 0
     paComplete = 1
 
-    def __init__(self, devices=_DEVICES, default_input=0, default_loopback=1):
+    def __init__(
+        self,
+        devices=_DEVICES,
+        default_input=0,
+        default_loopback=1,
+        broken=(),
+    ):
         self._devices = devices
         self._default_input = default_input
         self._default_loopback = default_loopback
+        self._broken = set(broken)
         self.opened = []
         self.terminated = False
 
@@ -66,6 +81,8 @@ class FakePyAudio:
         return len(self._devices)
 
     def get_device_info_by_index(self, index):
+        if index in self._broken:
+            raise RuntimeError(f"dispositivo {index} indisponível")
         return self._devices[index]
 
     def get_default_input_device_info(self):
@@ -202,6 +219,100 @@ def test_missing_dependency_raises_audio_unavailable(monkeypatch):
 
     with pytest.raises(AudioUnavailable):
         source.list_devices()
+
+
+def test_list_devices_ignores_ghost_loopback_without_channels():
+    backend = FakePyAudio(
+        devices=[_GHOST_LOOPBACK, _LOOPBACK],
+        default_input=None,
+        default_loopback=None,
+    )
+
+    devices = _source(backend).list_devices()
+
+    assert [device.id for device in devices] == ["1"]
+    assert devices[0].default_sample_rate == 48_000
+
+
+def test_zero_sample_rate_falls_back_to_default():
+    zero_rate = dict(_LOOPBACK, defaultSampleRate=0.0)
+    backend = FakePyAudio(devices=[zero_rate], default_input=None, default_loopback=0)
+    source = _source(backend)
+
+    device = source.list_devices()[0]
+    source.start(CaptureConfig(sources=(SOURCE_SYSTEM,)))
+
+    assert device.default_sample_rate == 48_000
+    assert backend.opened[0][0]["rate"] == 48_000
+
+
+def test_missing_sample_rate_falls_back_to_default():
+    without_rate = {
+        key: value for key, value in _LOOPBACK.items() if key != "defaultSampleRate"
+    }
+    backend = FakePyAudio(
+        devices=[without_rate], default_input=None, default_loopback=0
+    )
+    source = _source(backend)
+
+    device = source.list_devices()[0]
+
+    assert device.default_sample_rate == 48_000
+
+
+def test_default_loopback_fallback_ignores_ghost():
+    backend = FakePyAudio(
+        devices=[_MIC, _GHOST_LOOPBACK, _LOOPBACK],
+        default_input=0,
+        default_loopback=None,
+    )
+    source = _source(backend)
+
+    with source:
+        source.start(CaptureConfig(sources=(SOURCE_SYSTEM,)))
+
+    assert backend.opened[0][0]["input_device_index"] == 2
+
+
+def test_ghost_default_loopback_from_backend_is_ignored():
+    backend = FakePyAudio(
+        devices=[_GHOST_LOOPBACK, _LOOPBACK],
+        default_input=None,
+        default_loopback=0,
+    )
+    source = _source(backend)
+
+    with source:
+        source.start(CaptureConfig(sources=(SOURCE_SYSTEM,)))
+
+    assert backend.opened[0][0]["input_device_index"] == 1
+
+
+def test_list_devices_skips_unreadable_device():
+    backend = FakePyAudio(
+        devices=[_MIC, _LOOPBACK],
+        default_input=0,
+        default_loopback=1,
+        broken={1},
+    )
+
+    devices = _source(backend).list_devices()
+
+    assert [device.id for device in devices] == ["0"]
+
+
+def test_start_with_ghost_loopback_present():
+    backend = FakePyAudio(
+        devices=[_GHOST_LOOPBACK, _LOOPBACK],
+        default_input=None,
+        default_loopback=1,
+    )
+    source = _source(backend)
+
+    with source:
+        source.start(CaptureConfig(sources=(SOURCE_SYSTEM,)))
+
+    assert backend.opened[0][0]["input_device_index"] == 1
 
 
 def test_is_audio_source():

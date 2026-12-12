@@ -7,10 +7,10 @@
 **Um companheiro discreto que explica termos técnicos em inglês no exato momento em que eles são falados.**
 
 [![Status](https://img.shields.io/badge/status-prot%C3%B3tipo%20funcional-blueviolet)](#roadmap-em-5-fases)
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.1-blue)](CHANGELOG.md)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.2-blue)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#instalação-windows)
-[![Testes](https://img.shields.io/badge/testes-478%20passando-success)](tests)
+[![Testes](https://img.shields.io/badge/testes-487%20passando-success)](tests)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 [Visão geral](#-por-que-o-sopro) ·
@@ -38,7 +38,7 @@ interromper a aula e sem roubar o foco da janela.
 > (captura → VAD → transcrição → matcher → pop-up → histórico) roda de ponta a ponta, com
 > instalador Windows, assistente de primeira execução, logs sem conteúdo de fala e gestão de
 > glossários. A **Fase 5** (escala e portabilidade) está em andamento; a **Fase 6** (curadoria
-> assistida) e a **Fase 7** (conta, dados em nuvem e backup) estão planejadas. **478 testes
+> assistida) e a **Fase 7** (conta, dados em nuvem e backup) estão planejadas. **487 testes
 > automatizados** passando.
 
 ## ✨ Por que o Sopro
@@ -234,17 +234,19 @@ Detalhes de licenças, versões e free tier ficam em [docs/06-referencias.md](do
 
 Requisitos: **Windows 10 (build 1809+) ou Windows 11, 64-bit**; CPU com AVX2 recomendada.
 
-1. Baixe `Sopro-Setup-x.y.z.exe` na página de [Releases](../../releases).
+1. Baixe `Sopro-x.y.z-windows-x64-setup.exe` na página de [Releases](../../releases).
 2. Execute o instalador (per-user, **não** exige administrador).
 3. Na primeira execução, aceite o aviso de consentimento (LGPD) e escolha domínio, idioma de
    saída e fontes de áudio. O modelo de STT é baixado na hora, com progresso no indicador e na
    bandeja.
 
-A versão portátil (`Sopro-x.y.z-portable.zip`) dispensa instalação: extraia e execute
-`Sopro/Sopro.exe`. O modo demonstração (`Sopro.exe --demo`) funciona sem áudio e sem modelos.
+A versão portátil (`Sopro-x.y.z-windows-x64-portable.zip`) dispensa instalação: extraia e
+execute `Sopro/Sopro.exe`. O modo demonstração (`Sopro.exe --demo`) funciona sem áudio e sem
+modelos. Cada release inclui `SHA256SUMS.txt` e `build-info.json` (versão, commit e data UTC).
 
-> Ainda não há release pública marcada; o instalador já é gerado localmente e pelo CI. Os
-> artefatos seguem o versionamento descrito em [Versões e changelog](#-versões-e-changelog).
+> Enquanto o projeto estiver em `0.x`, as releases são marcadas como **pré-release**. A
+> `1.0.0` será a primeira estável, somente após autorização do mantenedor. Os artefatos
+> seguem o versionamento descrito em [Versões e changelog](#-versões-e-changelog).
 
 ## 🛠️ Uso a partir do fonte
 
@@ -290,18 +292,21 @@ completo está em [docs/10-dev-workflow.md](docs/10-dev-workflow.md).
 ### Build local do executável
 
 ```powershell
-python -m pip install -e ".[packaging,secrets]"
+python -m pip install -e ".[dev,ui,audio,stt,secrets,packaging]"
 powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 # ou: python scripts/tasks.py build
 ```
 
-Saída em `dist/`: `Sopro/` (onedir com `Sopro.exe`), `Sopro-<versão>-portable.zip`,
-`Sopro-Setup-<versão>.exe` e `SHA256SUMS.txt` com os hashes dos dois artefatos. Os ícones de
-runtime (`sopro.ico`/`sopro.png`) são gerados por `python scripts/make-icon.py` a partir do
-mestre `docs/assets/brand/sopro-icon.png` e embutidos no `.exe` e no instalador. O script
-localiza o Inno Setup automaticamente; use `-Iscc <caminho>` para apontar outro `ISCC.exe`
-ou `-SkipInstaller` para gerar apenas o portátil. O workflow
-`.github/workflows/release.yml` automatiza build, instalador e publicação em uma tag `v*`.
+Saída em `dist/`: `Sopro/` (onedir com `Sopro.exe`),
+`Sopro-<versão>-windows-x64-portable.zip`, `Sopro-<versão>-windows-x64-setup.exe`,
+`build-info.json` e `SHA256SUMS.txt` com os hashes de todos os assets. A versão é lida de
+`src/sopro/__init__.py` (fonte única). Os ícones de runtime (`sopro.ico`/`sopro.png`) são
+gerados por `python scripts/make-icon.py` a partir do mestre
+`docs/assets/brand/sopro-icon.png` e embutidos no `.exe` e no instalador. O script localiza o
+Inno Setup automaticamente; use `-Iscc <caminho>` para apontar outro `ISCC.exe` ou
+`-SkipInstaller` para gerar apenas o portátil. O workflow
+`.github/workflows/release.yml` valida a tag, automatiza build/instalador e cria uma release
+draft.
 
 ## 🗂️ Estrutura do repositório
 
@@ -344,10 +349,12 @@ O Sopro segue [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAJOR
 - **PATCH** — correções compatíveis.
 
 O histórico completo e as notas de retomada ficam no [CHANGELOG.md](CHANGELOG.md), organizado
-no formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual dos
-artefatos de build é **`0.1.1`**; até a primeira release marcada, as mudanças permanecem na
-seção `Unreleased`. Cada release publicada usa uma tag `vX.Y.Z` em
-[Releases](../../releases), com instalador, zip portátil e `SHA256SUMS.txt`.
+no formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual é
+**`0.1.2`**, lida de `src/sopro/__init__.py`; o `pyproject.toml` usa `dynamic = ["version"]`
+para não duplicar o número. Cada release publicada usa uma tag `vX.Y.Z` em
+[Releases](../../releases), com instalador, zip portátil, `build-info.json` e
+`SHA256SUMS.txt`. Releases `0.x` são **pré-release**; a `1.0.0` fica reservada para a
+primeira versão declarada estável.
 
 ## 📚 Documentação
 

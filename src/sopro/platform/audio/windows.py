@@ -62,6 +62,33 @@ def _is_loopback(info: dict[str, Any]) -> bool:
     return bool(info.get("isLoopbackDevice"))
 
 
+def _positive_int(value: Any, default: int = 0) -> int:
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _sample_rate(info: dict[str, Any]) -> int:
+    """Taxa nativa do dispositivo, com fallback para drivers que reportam 0."""
+    try:
+        rate = int(float(info.get("defaultSampleRate")))
+    except (TypeError, ValueError):
+        rate = 0
+    return rate if rate > 0 else _FALLBACK_RATE
+
+
+def _has_channels(info: dict[str, Any]) -> bool:
+    return (
+        _positive_int(info.get("maxInputChannels")) > 0
+        or _positive_int(info.get("maxOutputChannels")) > 0
+    )
+
+
+def _capturable_loopback(info: dict[str, Any]) -> bool:
+    return _is_loopback(info) and _positive_int(info.get("maxInputChannels")) > 0
+
+
 class WindowsAudioSource(AudioSource):
     """Fonte de áudio do Windows (WASAPI loopback e microfone)."""
 
@@ -92,24 +119,34 @@ class WindowsAudioSource(AudioSource):
     def _device_info(self, index: int) -> dict[str, Any]:
         return self._backend().get_device_info_by_index(index)
 
+    def _safe_device_info(self, index: int) -> dict[str, Any] | None:
+        """Lê a info do dispositivo; drivers instáveis podem falhar por índice."""
+        try:
+            info = self._device_info(index)
+        except Exception:  # noqa: BLE001 - dispositivo desconectado/ inválido
+            return None
+        return info if isinstance(info, dict) else None
+
     # -- descoberta de dispositivos -----------------------------------------
     def list_devices(self) -> list[DeviceInfo]:
         default_input = self._default_index("get_default_input_device_info")
         default_loopback = self._default_loopback_index()
         devices: list[DeviceInfo] = []
         for index in range(self._device_count()):
-            info = self._device_info(index)
+            info = self._safe_device_info(index)
+            if info is None or not _has_channels(info):
+                continue
             loopback = _is_loopback(info)
-            inputs = int(info.get("maxInputChannels", 0))
-            outputs = int(info.get("maxOutputChannels", 0))
+            inputs = _positive_int(info.get("maxInputChannels"))
+            outputs = _positive_int(info.get("maxOutputChannels"))
             if loopback:
+                if inputs <= 0:
+                    continue
                 kind = DeviceKind.LOOPBACK
             elif inputs > 0:
                 kind = DeviceKind.INPUT
-            elif outputs > 0:
-                kind = DeviceKind.OUTPUT
             else:
-                continue
+                kind = DeviceKind.OUTPUT
             source = None
             if kind is DeviceKind.INPUT:
                 source = SOURCE_MIC
@@ -119,12 +156,10 @@ class WindowsAudioSource(AudioSource):
             devices.append(
                 DeviceInfo(
                     id=str(index),
-                    name=str(info.get("name", f"device {index}")),
+                    name=str(info.get("name") or f"device {index}"),
                     kind=kind,
                     channels=max(1, inputs or outputs or 1),
-                    default_sample_rate=int(
-                        info.get("defaultSampleRate", _FALLBACK_RATE)
-                    ),
+                    default_sample_rate=_sample_rate(info),
                     is_default=is_default,
                     source=source,
                 )
@@ -159,9 +194,12 @@ class WindowsAudioSource(AudioSource):
                 info = None
             index = self._index_of(info)
             if index is not None:
-                return index
+                candidate = self._safe_device_info(index)
+                if candidate is not None and _capturable_loopback(candidate):
+                    return index
         for index in range(self._device_count()):
-            if _is_loopback(self._device_info(index)):
+            info = self._safe_device_info(index)
+            if info is not None and _capturable_loopback(info):
                 return index
         return None
 
@@ -217,6 +255,13 @@ class WindowsAudioSource(AudioSource):
                     continue
                 self.close()
                 raise
+            except ValueError as exc:
+                if source in optional:
+                    continue
+                self.close()
+                raise AudioUnavailable(
+                    f"configuração de áudio inválida para {source!r}: {exc}"
+                ) from exc
         if not self._streams:
             raise AudioUnavailable("nenhuma fonte de áudio pôde ser aberta")
 

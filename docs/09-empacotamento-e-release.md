@@ -5,8 +5,9 @@ e como **publicar releases** com download profissional. Complementa o `08` (mode
 on-demand) e antecipa a Fase 4 do `04` (instalador Windows). Este documento é a referência
 para a automação de build e para a seção de download do README.
 
-> Status: **especificação**. Nada aqui é embutido no protótipo ainda; serve de guia para a
-> Fase 4 e para o workflow de CI.
+> Status: **implementado parcialmente**. Build local, portátil, instalador, `SHA256SUMS.txt`
+> e smoke já existem. O versionamento único e o workflow de release estão sendo fechados na
+> `0.1.2`; a `1.0.0` fica reservada para quando o mantenedor declarar estabilidade.
 
 ## 1. Princípios de empacotamento
 
@@ -57,8 +58,9 @@ Checagens por alvo: abre sem Python instalado; baixa+verifica o modelo; transcre
 | Etapa | Ferramenta | Papel |
 |---|---|---|
 | Congelar código Python | **PyInstaller** | Gera `.exe` + `_internal/` (modo *onedir*). |
-| Instalador | **Inno Setup** | Gera `Sopro-Setup-x.y.z.exe` (per-user). |
-| Portátil | zip do diretório *onedir* | `Sopro-x.y.z-portable.zip`. |
+| Instalador | **Inno Setup** | Gera `Sopro-x.y.z-windows-x64-setup.exe` (per-user). |
+| Portátil | zip do diretório *onedir* | `Sopro-x.y.z-windows-x64-portable.zip`. |
+| Build info | PowerShell + Git | `build-info.json` com versão, commit e data UTC. |
 | Assinatura | **signtool** (Authenticode) | Assina `.exe`/instalador (opcional, §7). |
 | Checksums | `sha256sum`/PowerShell | `SHA256SUMS.txt` na release. |
 | Orquestração | **GitHub Actions** (`windows-latest`) | Build, testes e publicação. |
@@ -128,37 +130,87 @@ Ajustar antes do primeiro build.
 ### 3.4 Build local (Windows)
 
 ```powershell
-python -m pip install -e ".[packaging,secrets]"
+python -m pip install -e ".[dev,ui,audio,stt,secrets,packaging]"
 powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 ```
 
-O script roda os testes, gera o *onedir* com PyInstaller, o zip portátil e, se o Inno Setup 6
-estiver instalado, o `Sopro-Setup-<versão>.exe`. O `SHA256SUMS.txt` inclui **ambos** os
-artefatos. Use `-SkipTests`, `-SkipInstaller` ou `-Iscc <caminho>` conforme necessário. Se o
-Setup antigo existir, ele é removido antes da compilação para evitar artefato obsoleto.
+O script roda os testes, gera o *onedir* com PyInstaller, o zip portátil
+(`Sopro-<versão>-windows-x64-portable.zip`) e, se o Inno Setup 6 estiver instalado, o
+instalador (`Sopro-<versão>-windows-x64-setup.exe`). Também grava `build-info.json` (versão,
+commit, data UTC, Python, PyInstaller e Inno Setup) e o `SHA256SUMS.txt` com **todos** os
+assets. A versão é lida de `src/sopro/__init__.py`, salvo quando `-Version` é passado
+explicitamente. Use `-SkipTests`, `-SkipInstaller` ou `-Iscc <caminho>` conforme necessário.
+Se o Setup antigo existir, ele é removido antes da compilação para evitar artefato obsoleto.
 
 ## 4. Versionamento e releases
 
-- **SemVer** (`MAJOR.MINOR.PATCH`) e tag anotada `vX.Y.Z`.
-- `CHANGELOG.md` no formato *Keep a Changelog*; a seção `[Unreleased]` vira a versão no tag.
-- Releases publicadas em **GitHub Releases** com:
+### 4.1 Fonte única da versão
+
+- `src/sopro/__init__.py` é a **única** fonte de `__version__`.
+- `pyproject.toml` usa `dynamic = ["version"]` e
+  `[tool.setuptools.dynamic] version = {attr = "sopro.__version__"}`.
+- O build local, o instalador e o workflow leem a versão desse arquivo; nenhum outro lugar
+  duplica o número.
+- `tests/test_version.py` verifica o formato SemVer e a configuração dinâmica.
+
+### 4.2 Regra de incremento
+
+| Mudança | Incremento | Exemplo |
+|---|---|---|
+| Correção compatível (bug, driver, texto) | **PATCH** | `0.1.1` → `0.1.2` |
+| Recurso compatível | **MINOR** | `0.1.2` → `0.2.0` |
+| Quebra de compatibilidade | **MAJOR** | `0.x` → `1.0.0` |
+
+- Enquanto o projeto não for declarado estável, permanece em **`0.x`** e as releases do
+  GitHub ficam marcadas como **pré-release**, sem assumir o ponteiro `latest`.
+- **`1.0.0` está reservada**: só é usada quando o mantenedor declarar estabilidade após o
+  reteste manual.
+- **`1.2.4` não é usada**; foi apenas exemplo. O próximo número oficial é `0.1.2`.
+
+### 4.3 Registro de versões
+
+| Versão | Data | Estado | Observação |
+|---|---|---|---|
+| `0.1.1` | 2026-12-12 | build local, não publicado | inclui o erro de loopback fantasma na captura |
+| `0.1.2` | 2026-12-12 | em preparação | corrige a captura e versiona assets/build-info |
+| `1.0.0` | — | reservado | somente quando o mantenedor declarar estável |
+
+### 4.4 Assets e nomes
 
 | Asset | Conteúdo |
 |---|---|
-| `Sopro-Setup-x.y.z.exe` | Instalador (Inno Setup), per-user. |
-| `Sopro-x.y.z-portable.zip` | Versão portátil (sem instalar). |
+| `Sopro-<versão>-windows-x64-setup.exe` | Instalador (Inno Setup), per-user. |
+| `Sopro-<versão>-windows-x64-portable.zip` | Versão portátil (sem instalar). |
 | `SHA256SUMS.txt` | Hashes de todos os assets. |
+| `build-info.json` | Versão, commit, data UTC, Python, PyInstaller e Inno Setup. |
+
+- A **data não entra no nome** dos assets estáveis; ela aparece no título da release
+  (`Sopro 0.1.2 — 2026-12-12`) e em `build-info.json` (`built_at_utc`).
+- Nightly/pré-release podem usar `Sopro-nightly-YYYYMMDD-<sha>-windows-x64.zip`.
+- Tags são anotadas (`v0.1.2`); o workflow compara a tag com `sopro.__version__` e falha se
+  divergirem.
+- A release é criada como **draft**; assets, notas e hashes são revisados antes de publicar.
+
+### 4.5 Fluxo de release
+
+1. Corrigir/implementar e atualizar `CHANGELOG.md`.
+2. Incrementar `src/sopro/__init__.py` (ex.: `0.1.2`).
+3. Rodar testes, `compileall`, validador e smoke.
+4. Commitar e enviar para `main`.
+5. Criar a tag `v0.1.2` e enviá-la; o workflow gera o draft.
+6. Validar o portátil/instalador em máquina sem Python e executar o reteste manual.
+7. Publicar (pré-release em `0.x`; `latest` somente em `1.x` estável).
 
 Modelo de notas de release:
 
 ```markdown
-## Sopro vX.Y.Z — <título curto>
-
-### Adicionado
-- ...
+## Sopro 0.1.2 — 2026-12-12
 
 ### Corrigido
-- ...
+- captura não falha mais com dispositivo de loopback fantasma sem canais.
+
+### Mudado
+- assets e build passam a usar a versão única de `sopro.__version__`.
 
 ### Compatibilidade
 - Windows 10 1809+ / Windows 11, 64-bit (x64). CPU com AVX2 recomendada.
@@ -184,9 +236,18 @@ Esboço `installer.iss` (referência):
 [Setup]
 AppName=Sopro
 AppVersion={#Version}
+AppVerName=Sopro {#Version}
+AppPublisherURL=https://github.com/cavalcanteprofissional/sopro
+AppSupportURL=https://github.com/cavalcanteprofissional/sopro/issues
+AppUpdatesURL=https://github.com/cavalcanteprofissional/sopro/releases
+VersionInfoCompany=Mantenedores do Sopro
+VersionInfoDescription=Sopro {#Version}
+VersionInfoProductName=Sopro
+VersionInfoProductVersion={#Version}
+LicenseFile=LICENSE
 DefaultDirName={localappdata}\Programs\Sopro
 PrivilegesRequired=lowest
-OutputBaseFilename=Sopro-Setup-{#Version}
+OutputBaseFilename=Sopro-{#Version}-windows-x64-setup
 OutputDir=dist
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2
@@ -207,39 +268,23 @@ Filename: "{app}\Sopro.exe"; Description: "Abrir o Sopro"; Flags: nowait postins
 
 ## 6. CI/CD (GitHub Actions)
 
-Dispara **no tag** `v*`, roda testes e publica. Esboço:
+`.github/workflows/release.yml` dispara **no tag** `v*` e:
 
-```yaml
-name: release
-on:
-  push:
-    tags: ["v*"]
-jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install -e ".[dev,stt,secrets]" pyinstaller
-      - run: pytest -q
-      - run: pyinstaller sopro.spec
-      - run: iscc /DVersion=${{ github.ref_name }} installer.iss
-      - name: Checksums
-        run: |
-          cd dist
-          $lines = Get-FileHash -Algorithm SHA256 Sopro-Setup-*.exe, Sopro-*-portable.zip |
-            ForEach-Object { "$($_.Hash.ToLower())  $($_.Path | Split-Path -Leaf)" }
-          [System.IO.File]::WriteAllText("SHA256SUMS.txt", ($lines -join "`n") + "`n", [System.Text.Encoding]::ASCII)
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/Sopro-Setup-*.exe
-            dist/Sopro-*-portable.zip
-            dist/SHA256SUMS.txt
-```
+1. valida `github.ref_name == "v" + sopro.__version__`;
+2. instala `.[dev,ui,audio,stt,secrets,packaging]`;
+3. roda `pytest` e o validador do glossário;
+4. localiza o Inno Setup 6 e chama `scripts/build-windows.ps1`;
+5. gera portátil, instalador, `build-info.json` e `SHA256SUMS.txt`;
+6. guarda os assets como artefato do workflow;
+7. cria uma release **draft** (`prerelease` automático em `v0.*`).
+
+O release draft deve ser revisado, testado manualmente e então publicado. O workflow usa a
+versão única; não há número de versão duplicado no YAML.
 
 ## 7. Assinatura de código (opcional, recomendado)
+
+> Estado atual: **adiada**. Até haver certificado, a release publica `SHA256SUMS.txt` e
+> instruções de verificação; o SmartScreen continuará exibindo aviso.
 
 - Sem assinatura, o Windows SmartScreen exibe aviso ("editor desconhecido").
 - Opções: **OV** (mais barata; reputação construída com o tempo) ou **EV** (reputação
@@ -255,28 +300,32 @@ Adicionar no topo do README (quando houver a 1ª release):
 ```markdown
 ## Download
 
-[![Release](https://img.shields.io/github/v/release/<owner>/<repo>)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/<owner>/<repo>?include_prereleases)](../../releases)
 [![Licença](https://img.shields.io/github/license/<owner>/<repo>)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12-blue)](pyproject.toml)
 
-Baixe o instalador para Windows em **[Releases](../../releases/latest)**:
+Baixe a versão mais recente em **[Releases](../../releases)**. Enquanto o projeto estiver em
+`0.x`, a release é marcada como **pré-release**; a `1.0.0` será a primeira estável.
 
 | Versão | Instalador | Portátil | Requisitos |
 |---|---|---|---|
-| x.y.z | `Sopro-Setup-x.y.z.exe` | `Sopro-x.y.z-portable.zip` | Windows 10 1809+/11, x64 |
+| x.y.z | `Sopro-x.y.z-windows-x64-setup.exe` | `Sopro-x.y.z-windows-x64-portable.zip` | Windows 10 1809+/11, x64 |
+
+Cada release também inclui `SHA256SUMS.txt` e `build-info.json` (versão, commit e data UTC).
 
 Verificação (PowerShell):
 
 ```powershell
-Get-FileHash .\Sopro-Setup-x.y.z.exe -Algorithm SHA256
+Get-FileHash .\Sopro-x.y.z-windows-x64-setup.exe -Algorithm SHA256
 # compare com o SHA256SUMS.txt anexado à release
 ```
 ```
 
 ## 9. Checklist de release (DoD)
 
-- [ ] `CHANGELOG.md` atualizado e versão no `pyproject.toml` alinhada ao tag.
-- [ ] `pytest` verde e `sopro-validate-glossary` sem erros.
+- [ ] `CHANGELOG.md` atualizado e `src/sopro/__init__.py` incrementado (fonte única).
+- [ ] Tag anotada `vX.Y.Z` criada somente depois do commit da versão; tag == pacote.
+- [ ] `pytest` verde, incluindo `tests/test_version.py`, e `sopro-validate-glossary` sem erros.
 - [ ] Catálogo com os modelos necessários `verified=true` (`08` §3).
 - [ ] Build PyInstaller *onedir* gerado; smoke test em máquina **sem** Python; ícone do
       `.exe` conferido.
@@ -284,10 +333,13 @@ Get-FileHash .\Sopro-Setup-x.y.z.exe -Algorithm SHA256
       atalhos conferidos.
 - [ ] Hotword validado no executável: “sopro” pausa e repete retoma; o bipe de pausa **não**
       reverte o estado.
-- [ ] Assets + `SHA256SUMS.txt` publicados na release; `sha256sum -c SHA256SUMS.txt` verde.
+- [ ] Portátil testado em máquina sem Python; captura inicia mesmo com dispositivo fantasma.
+- [ ] Assets `windows-x64` + `build-info.json` + `SHA256SUMS.txt` revisados no draft.
+- [ ] `sha256sum -c SHA256SUMS.txt` (ou `Get-FileHash`) verde.
 - [ ] Matriz de compatibilidade (§2.3) verificada.
 - [ ] Roteiro manual da versão executado (ver `roadmap/14-testes-e-qualidade.md`).
 - [ ] README com seção de download apontando para a release.
+- [ ] `0.x` publicado como **pré-release**; `1.0.0` só após autorização explícita do mantenedor.
 
 ## 10. Relação com os requisitos
 
