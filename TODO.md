@@ -24,6 +24,14 @@ de fala, erros amigáveis e tela de gerenciamento de glossários (importar/expor
 
 **Estado (2026-10-30):** **B1 (detecção)** parcialmente concluído (siglas/aliases/flexões/fuzzy/confiança STT implementados; monitorar em campo para pronúncia fonética pt-BR, "A P I"/"ai pi ai" e alucinações), **B2 (hotword)** concluído (STT curto sobre o pipeline, UI e empacotamento), **B3 (som de bolha)** implementado (falta validação auditiva), **B4 (clique no indicador)** concluído, **B5 (trilhas)** concluído (`tracks_mode` + árvore compartilhada), **A7.4 concluído** e **Aba "Sobre Nós"** implementada. **445 testes passando**, validador sem erros. Rebuild 0.1.1 verificado: portátil + instalador com ícone embutido e `SHA256SUMS.txt` conferindo (`sha256sum -c`). Pendentes: validação de campo A5.1 e reteste manual do mantenedor (hotword, trilhas, tema e som).
 
+**Atualização (2026-12-12):** gate automatizado verde (`pytest` **478**, `compileall`,
+validador sem erros e smoke `--demo` com exit 0), versão alinhada em `0.1.1` e artefatos
+(portátil + `Setup` + `SHA256SUMS.txt`) regenerados a partir do código atual. Os READMEs de
+subpastas foram consolidados no README da raiz, e `docs/anteprojeto-mestrado/` foi documentado
+como frente de pesquisa, incluindo o guia de mensuração e calibração do ruído de Laplace
+(`14-mensuracao-e-calibracao.md`). Pendentes: reteste manual de áudio (T1/T4/T5) e validação
+auditiva de B3.
+
 > **Reteste manual (4ª rodada):** o mantenedor validou o *demo* ("tudo ok") e pediu uma nova
 > rodada — ver a seção **"Quinta rodada — UI/UX, fonte de captura e glossário"** abaixo.
 > **A quinta rodada está concluída** (A5.0–A5.6); falta apenas a confirmação de campo do
@@ -124,9 +132,10 @@ pelo mantenedor em 2026-11-05:
 - [x] Remover/depreciar OpenWakeWord sem modelo “sopro”; retirar dependência de `core`.
 - [x] Rodar `pytest -q`, `compileall` e smoke `--demo`.
 - [x] Rodar `python scripts/tasks.py test` (478 testes) e `validate` do pacote seed.
-- [ ] Rodar lint/typecheck disponíveis e reteste manual de áudio.
+- [x] Gate disponível em 2026-12-12: `pytest` (478), `compileall`, validador e smoke; não há
+  lint/typecheck configurados no projeto. Reteste manual de áudio segue pendente.
 - [x] Atualizar CHANGELOG, README, docs e este TODO.
-- [ ] Rebuild/reteste do executável.
+- [x] Rebuild do portátil + instalador em 2026-12-12 (reteste manual do executável pendente).
 
 ### Plano de testes da 0.1.1 (registrado em 2026-10-31)
 
@@ -134,7 +143,7 @@ Roteiro completo, pré-condições e critérios de saída em
 `docs/roadmap/14-testes-e-qualidade.md`. Status desta sessão: **T0 e T1 verdes**; T1 deve ser
 repetido no aceite final (T6).
 
-- [x] **T0 — Gate automatizado:** `pytest -q` (445), validador, smoke `--demo` e
+- [x] **T0 — Gate automatizado:** `pytest -q` (478 em 2026-12-12), validador, smoke `--demo` e
       `sha256sum -c SHA256SUMS.txt`.
 - [ ] **T1 — Hotword:** 3 ciclos “sopro” no executável ativam o microfone (sem pausar o app)
       e voltam ao standby após o timeout, sem auto-disparo do bipe.

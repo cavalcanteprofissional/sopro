@@ -50,8 +50,9 @@ interromper a aula e sem roubar o foco da janela.
   mantendo cache offline.
 - **A definição certa para a área** — recuperação semântica escolhe a acepção correta
   (ex.: *fairness* = “equidade” em IA, não “justiça” genérica).
-- **Privacidade por padrão** — o áudio não é gravado nem enviado; hoje os dados ficam locais
-  e, na Fase 7 planejada, vão apenas para a conta do usuário (Clerk/Neon/R2).
+- **Privacidade por padrão** — no modo local o áudio não é gravado nem enviado; com Groq
+  (opt-in), o segmento de áudio é enviado ao provedor. Hoje os dados ficam locais e, na Fase 7
+  planejada, vão apenas para a conta do usuário (Clerk/Neon/R2).
 - **Somente free tier** — Whisper local, SQLite e, na Fase 7, Clerk/Neon/R2/Workers no plano
   gratuito.
 - **Escalável por domínio** — glossários de tecnologia hoje; direito, saúde e finanças depois.
@@ -166,7 +167,7 @@ flowchart LR
 Um pacote é apenas conteúdo: criar um glossário ou uma trilha **não exige mudar o núcleo**.
 O formato, o validador e o passo a passo para contribuidores estão em
 [CONTRIBUTING.md](CONTRIBUTING.md#criando-um-glossário-ou-uma-trilha); os fluxos completos,
-em [`docs/roadmap/`](docs/roadmap/README.md) — em especial
+em [`docs/roadmap/`](docs/roadmap/) — em especial
 [01-visao-geral.md](docs/roadmap/01-visao-geral.md),
 [08-glossarios-e-trilhas.md](docs/roadmap/08-glossarios-e-trilhas.md) e
 [09-construcao-de-glossario.md](docs/roadmap/09-construcao-de-glossario.md).
@@ -350,7 +351,12 @@ seção `Unreleased`. Cada release publicada usa uma tag `vX.Y.Z` em
 
 ## 📚 Documentação
 
-Toda a documentação de produto e engenharia está em [`docs/`](docs/). Leia na ordem:
+Toda a documentação está em [`docs/`](docs/). O diretório reúne duas trilhas: a
+**documentação de produto e engenharia** (01–10) e a **pesquisa de mestrado** que usa o Sopro
+como artefato (`docs/anteprojeto-mestrado/`). Os READMEs de subpastas foram consolidados
+aqui; este é o único README do projeto.
+
+### Produto e engenharia
 
 | Arquivo | O que tem |
 |---|---|
@@ -364,7 +370,82 @@ Toda a documentação de produto e engenharia está em [`docs/`](docs/). Leia na
 | [08-distribuicao-e-offline.md](docs/08-distribuicao-e-offline.md) | Modelos sob demanda, verificação de integridade, cache e uso offline |
 | [09-empacotamento-e-release.md](docs/09-empacotamento-e-release.md) | Executável standalone, instalador, CI de release e compatibilidade |
 | [10-dev-workflow.md](docs/10-dev-workflow.md) | Executar a partir do fonte, task runner, modo demo e build portátil |
-| [roadmap/README.md](docs/roadmap/README.md) | Mapa de fluxos de usuário, sistema e engenharia, com diagramas Mermaid |
+
+### Fluxos do sistema e da engenharia
+
+[`docs/roadmap/`](docs/roadmap/) complementa o roadmap de produto com o recorte de **como o
+sistema se comporta hoje e como cada parte se conecta**. Cada documento tem texto explicativo
+e diagrama Mermaid; a marca `implementado`/`parcial`/`planejado` indica o estado.
+
+| Documento | Fluxo | Estado |
+|---|---|---|
+| [01-visao-geral](docs/roadmap/01-visao-geral.md) | Visão geral, camadas, limites e dependências | implementado |
+| [02-jornada-do-usuario](docs/roadmap/02-jornada-do-usuario.md) | Primeira execução e uso no dia a dia | implementado |
+| [03-captura-de-audio](docs/roadmap/03-captura-de-audio.md) | Captura do sistema e do microfone, VAD e indicador | implementado |
+| [04-transcricao](docs/roadmap/04-transcricao.md) | Seleção do STT, download, dica de vocabulário e fallback | implementado |
+| [05-deteccao-e-decisao](docs/roadmap/05-deteccao-e-decisao.md) | Normalização, matcher, stoplist, cooldown e orçamento | implementado |
+| [06-resolucao-de-acepcoes](docs/roadmap/06-resolucao-de-acepcoes.md) | Cascata de desambiguação, RAG, trilhas e LLM | implementado |
+| [07-popups-e-historico](docs/roadmap/07-popups-e-historico.md) | Fila de cartões, overlay, persistência e histórico | implementado |
+| [08-glossarios-e-trilhas](docs/roadmap/08-glossarios-e-trilhas.md) | Pacotes de domínio, trilhas, importação e agregação | implementado |
+| [09-construcao-de-glossario](docs/roadmap/09-construcao-de-glossario.md) | Passo a passo para criar um glossário ou uma trilha | implementado |
+| [10-modelos-e-llm](docs/roadmap/10-modelos-e-llm.md) | Modelos locais, provedores em nuvem, consentimento e cache | implementado |
+| [11-configuracoes-e-bandeja](docs/roadmap/11-configuracoes-e-bandeja.md) | Hub, configurações, bandeja, indicador, atalhos e instância única | parcial |
+| [12-dados-e-persistencia](docs/roadmap/12-dados-e-persistencia.md) | SQLite, migrações, sessões, histórico, logs e pastas | implementado |
+| [13-build-e-release](docs/roadmap/13-build-e-release.md) | Do código ao executável, instalador, hashes e CI | implementado |
+| [14-testes-e-qualidade](docs/roadmap/14-testes-e-qualidade.md) | Pirâmide de testes, validação de glossário e portões de qualidade | implementado |
+
+**Trilhas de leitura:** usar (02, 11) · entender a arquitetura (01, 03–07) · contribuir com
+conteúdo (09 + [CONTRIBUTING.md](CONTRIBUTING.md)) · contribuir com código (01, 12, 14) ·
+publicar uma versão (13).
+
+### Pesquisa: anteprojeto de mestrado e artigo
+
+[`docs/anteprojeto-mestrado/`](docs/anteprojeto-mestrado/) prepara a arguição do Processo
+Seletivo 2026 do MDCC/UFC (linha **Privacidade de dados e aprendizagem de máquina**, sub-linha
+Banco de Dados). O foco é **medir o vazamento do histórico longitudinal de termos** e
+**calibrar o ruído de Laplace / LDP** para estimar frequências longitudinais preservando
+utilidade e latência. O Sopro é o artefato de referência; a pesquisa não altera o
+comportamento local-first do produto.
+
+| Arquivo | Conteúdo |
+|---|---|
+| [00-resumo-executivo](docs/anteprojeto-mestrado/00-resumo-executivo.md) | Resumo de 1 página + *abstract* em inglês |
+| [01-tema-e-pergunta](docs/anteprojeto-mestrado/01-tema-e-pergunta.md) | Problema, lacuna, pergunta de pesquisa, hipóteses, objetivos |
+| [02-justificativa](docs/anteprojeto-mestrado/02-justificativa.md) | Motivação, vazão de dados, aderência à linha e à banca |
+| [03-fundamentacao-teorica](docs/anteprojeto-mestrado/03-fundamentacao-teorica.md) | DP, LDP, composição, ataques, ASR e LGPD |
+| [04-estado-da-arte](docs/anteprojeto-mestrado/04-estado-da-arte.md) | Literatura LSBD/UFC + internacional e tabela comparativa |
+| [05-metodologia](docs/anteprojeto-mestrado/05-metodologia.md) | DSR + experimento controlado, desenho, métricas, estatística |
+| [06-plano-de-trabalho](docs/anteprojeto-mestrado/06-plano-de-trabalho.md) | Cronograma de 24 meses, marcos e entregáveis |
+| [07-avaliacao-e-validade](docs/anteprojeto-mestrado/07-avaliacao-e-validade.md) | Plano de avaliação, validade e reprodutibilidade |
+| [08-referencias](docs/anteprojeto-mestrado/08-referencias.md) | Referências em ABNT |
+| [09-referencias.bib](docs/anteprojeto-mestrado/09-referencias.bib) | Referências em BibTeX |
+| [10-one-pager](docs/anteprojeto-mestrado/10-one-pager.md) | *Handout* de 1 página para a banca |
+| [11-treinamento-banca](docs/anteprojeto-mestrado/11-treinamento-banca.md) | Q&A de banca (fundamentos, hipóteses, metodologia, defesa crítica) |
+| [12-pipeline-etl-rag](docs/anteprojeto-mestrado/12-pipeline-etl-rag.md) | Q&A técnico: pipeline, ETL do glossário, RAG e privacidade |
+| [13-prompt-pitch-visual](docs/anteprojeto-mestrado/13-prompt-pitch-visual.md) | Prompt para gerar a apresentação HTML do pitch |
+| [14-mensuracao-e-calibracao](docs/anteprojeto-mestrado/14-mensuracao-e-calibracao.md) | Guia para medir dados e calibrar a curva de sensibilidade do ruído de Laplace |
+
+**Como mensurar os dados (resumo).** Defina as consultas `Q1`–`Q4`, materialize a verdade
+`B0`, rode `B1`–`B3` com ≥ 30 sementes por célula, meça utilidade (erro relativo, `recall@k`,
+`NDCG`, MAE/RMSE), privacidade empírica (AUC/*advantage* do ataque) e eficiência
+(p50/p95, memória, CPU). Audite o orçamento acumulado.
+
+**Como calibrar o ruído de Laplace (resumo).** Para contagens, `Δf = 1` e `b = Δf/ε`. A regra
+de bolso `ε ≥ 20·Δf/C` mantém o erro relativo em ~15% para uma contagem `C`; com `T` épocas,
+`ε_época = ε_total/T` e o erro cresce com `T` (composição). Varra `ε ∈ {0,1; 0,5; 1; 2; 4}`,
+plote a curva `ε × erro/recall/advantage/latência` e escolha o menor `ε` que atende aos
+critérios de H2/H3. O protocolo completo, a correspondência com OUE/RR, a análise de
+sensibilidade e o checklist do artigo estão em
+[14-mensuracao-e-calibracao.md](docs/anteprojeto-mestrado/14-mensuracao-e-calibracao.md).
+
+### Glossários e trilhas
+
+O pacote base `data/domains/tech-en-pt/` (Tecnologia e IA, EN→PT) contém `manifest.json`,
+`terms.json` e `stoplist.txt`. Valide com `sopro-validate-glossary data/domains/tech-en-pt`
+(checklist de [docs/07](docs/07-glossario-seed-modelo.md) §6). As trilhas em
+`data/domains/tech-*-en-pt/` são sub-pacotes do domínio lógico `tech`; as páginas de trilha
+(quando criadas) ficam em `docs/trilhas/` e o passo a passo está em
+[09-construcao-de-glossario.md](docs/roadmap/09-construcao-de-glossario.md).
 
 Convenções de leitura: **RF-xx** requisito funcional, **RNF-xx** requisito não funcional,
 **RN-xx** regra de negócio; itens **(verificar)** dependem de confirmação em fonte oficial;
@@ -381,7 +462,7 @@ metas numéricas são **hipóteses iniciais** a calibrar no protótipo.
 | Transcrição | Híbrida: **local por padrão** (Whisper), Groq **opcional** |
 | Área inicial | Tecnologia, com arquitetura de “pacotes de domínio” para outras áreas |
 | Custo | Somente free tier / open source |
-| Dados | Hoje locais (SQLite); Fase 7 planeja conta + Neon/R2 com cache offline. Áudio nunca sai |
+| Dados | Hoje locais (SQLite); Fase 7 planeja conta + Neon/R2 com cache offline. Áudio não sai no modo local; no modo Groq (opt-in) o segmento é enviado ao provedor |
 | Distribuição de modelos | **On-demand**: instalador enxuto; download na 1ª execução com sha256 |
 | Motor de STT local | Decidido por **benchmark**, isolado pela interface `STTProvider` |
 
@@ -397,11 +478,12 @@ pytest -q
 
 ## 🔒 Segurança e privacidade
 
-Processamento local por padrão; o áudio fica em memória e é descartado. Provedor de IA em
-nuvem só com opt-in, aviso e indicador permanente. Na Fase 7 planejada, histórico e
-glossários do usuário passam a ser sincronizados via Clerk/Neon/R2, com backup de 30 dias;
-áudio continua **nunca** saindo do computador. Gravar ou transcrever reuniões pode exigir
-consentimento dos participantes (LGPD — Lei 13.709/2018). Veja [SECURITY.md](SECURITY.md).
+Processamento local por padrão; no modo local o áudio fica em memória e é descartado.
+Provedor de IA em nuvem (Groq STT/LLM) só com opt-in, aviso e indicador permanente; nesse
+modo, o segmento de áudio é enviado ao provedor. Na Fase 7 planejada, histórico e glossários
+do usuário passam a ser sincronizados via Clerk/Neon/R2, com backup de 30 dias. Gravar ou
+transcrever reuniões pode exigir consentimento dos participantes (LGPD — Lei 13.709/2018).
+Veja [SECURITY.md](SECURITY.md).
 
 ## 📄 Licença
 

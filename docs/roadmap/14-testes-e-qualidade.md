@@ -56,7 +56,7 @@ Plano registrado em **2026-10-31** para o reteste do portátil/instalador 0.1.1.
 
 | ID | Teste | Esperado |
 |---|---|---|
-| T0 | Gate automatizado: `pytest -q`, `sopro-validate-glossary`, `Sopro.exe --demo` com `SOPRO_SMOKE_MS=3000`, `sha256sum -c` | 445 testes verdes; validador sem erros; smoke exit 0; hashes OK |
+| T0 | Gate automatizado: `pytest -q`, `sopro-validate-glossary`, `Sopro.exe --demo` com `SOPRO_SMOKE_MS=3000`, `sha256sum -c` | 478 testes verdes; validador sem erros; smoke exit 0; hashes OK |
 | T1 | Hotword `sopro` ativo, backend `stt_short`, sensibilidade 0,5 | 3 ciclos alternam `Ouvindo`/`Pausado`; após 3 s o estado não reverte; “So pro”/“sôpro” casam; mute de 2 s respeitado; log só registra pausa/retomada |
 | T2 | Trilhas na árvore: `all` → `base` → `custom` → reaplicar/reiniciar | Base e filhas coerentes; modo normaliza; seleção persiste; termo de trilha desativada não dispara |
 | T3 | Tema `dark`/`light`/`system` no hub, páginas, árvore, pop-up e indicador | Paleta correta e contraste legível; `system` segue o SO; escolha persiste após reiniciar |

@@ -3,8 +3,9 @@
 Estimativas em semanas de trabalho parcial; ajuste conforme sua disponibilidade. Cada fase termina com uma **definição de pronto (DoD)** verificável.
 
 > Os fluxos de usuário, sistema e engenharia — como cada parte funciona hoje e como se
-> conecta — estão no [mapa de fluxos](roadmap/README.md). Este documento trata da **ordem
-> cronológica** das fases; ele não substitui os fluxos.
+> conecta — estão no [mapa de fluxos](../README.md#fluxos-do-sistema-e-da-engenharia), em
+> [`docs/roadmap/`](roadmap/). Este documento trata da **ordem cronológica** das fases; ele
+> não substitui os fluxos.
 
 ## Fase 0 — Validação (1 semana)
 

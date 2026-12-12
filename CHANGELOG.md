@@ -50,6 +50,10 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **Tema dark-tech**: paleta centralizada (ciano/violeta), tokens de superfície/borda/estado,
   QSS para entradas, listas, árvores, abas, menus e barras de rolagem; tema claro preservado.
 - Testes de hotword STT, modos de trilha, `resolve_active_tracks` e validação de hotword.
+- **Pesquisa de mestrado**: `docs/anteprojeto-mestrado/` (resumo, tema, estado da arte,
+  metodologia, plano, avaliação, referências ABNT/BibTeX, one-pager, treinamento de banca e
+  Q&A técnico) e o guia `14-mensuracao-e-calibracao.md` para medir dados e calibrar a curva de
+  sensibilidade do ruído de Laplace/LDP.
 
 ### Changed
 - **Hotword**: o campo de frase saiu da UI; valores antigos são normalizados para `sopro`.
@@ -62,6 +66,10 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   `sopro.spec`.
 - Conflito de áudio compara IDs **e** nomes normalizados de microfone/loopback, inclusive na
   inicialização do pipeline.
+- **README consolidado**: o README da raiz passa a ser o único do projeto e incorpora o mapa de
+  fluxos (`docs/roadmap/`), o índice do anteprojeto, a descrição do pacote de domínio e as
+  trilhas. Os READMEs de subpastas foram removidos.
+- Versão do pacote alinhada em `src/sopro/__init__.py` (`0.1.1`).
 
 ### Fixed
 - **Som do pop-up inaudível**: `sound.py` não combina mais `SND_MEMORY` com `SND_ASYNC`;

@@ -31,7 +31,7 @@ sem VAD/STT de termos"] --> LOOP
     LABEL -->|mic ativo| SEG_M["StreamingSegmenter
 do microfone"]
     SEG_S --> VAD["VAD por energia
-adaptativo"]
+(limiar fixo)"]
     SEG_M --> VAD
     VAD --> SPEECH{"Início/fim
 de fala?"}
