@@ -63,8 +63,10 @@ dispositivo WASAPI fantasma (índice 24, sem canais e com taxa 0) classificado c
   documentação (`docs/09`, `docs/10`, README, CHANGELOG).
 - [x] Rodar a suíte completa e o gate local: `pytest` **487**, `compileall` OK e validador
   com 0 erros/1 aviso (seed ainda sem termos revisados).
-- [ ] Gerar os artefatos `0.1.2` e conferir hashes/smoke.
-- [ ] Commitar/pushar; tag `v0.1.2` somente após o reteste manual.
+- [x] Gerar os artefatos `0.1.2` e conferir hashes/smoke (portátil extraído e `--demo`
+  com exit 0; instalador e `Sopro.exe` com versão `0.1.2`).
+- [x] Commitar as fontes e o `build-info.json`; push imediato com o commit de registro.
+- [ ] Criar a tag `v0.1.2` somente após o reteste manual.
 - [ ] Reteste manual: captura inicia no portátil, T1/T4/T5 e hotword.
 - [ ] Publicar a release (pré-release) depois da validação; `1.0.0` só com autorização.
 
