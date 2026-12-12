@@ -47,6 +47,21 @@ auditiva de B3.
 3. Iniciar a **Fase 7** pelo F7.0 (Clerk, Neon, R2 e Worker) após revisar o plano abaixo;
    a Fase 6 (curadoria) continua planejada.
 
+## Backlog do mantenedor — registrado em 2026-12-12
+
+- [ ] **Compreensão fonética de inglês com sotaque brasileiro (P0, crítico):** melhorar o
+  reconhecimento de palavras e fonemas de inglês falado por brasileiros — em especial
+  nordestinos. Usar a **localização do usuário** (opt-in, com consentimento LGPD) para
+  selecionar o modelo/lexico fonético de inglês e a adaptação acústica mais adequados ao
+  sotaque regional, em vez de um inglês genérico. Inclui: mapear fonemas pt-BR→en,
+  `initial_prompt`/viés de vocabulário por região, avaliação com fala real acentuada,
+  configuração explícita do sotaque na primeira execução e fallback quando a localização
+  não for autorizada.
+- [ ] **Compilar o sistema para Raspberry Pi (muito futuro):** empacotar/rodar em ARM64
+  Linux no Raspberry do mantenedor. Validar disponibilidade de PySide6, áudio
+  (ALSA/PulseAudio no lugar do WASAPI), dependências nativas, desempenho, tamanho e formato
+  de distribuição (tar.gz/deb/AppImage); só depois de estabilizar o desktop 1.x.
+
 ## Nona rodada — Captura fantasma e versionamento 0.1.2 (EM ANDAMENTO)
 
 Derivada do reteste do portátil `0.1.1`: a captura falhava com
@@ -67,7 +82,8 @@ dispositivo WASAPI fantasma (índice 24, sem canais e com taxa 0) classificado c
   com exit 0; instalador e `Sopro.exe` com versão `0.1.2`).
 - [x] Commitar as fontes e o `build-info.json`; push imediato com o commit de registro.
 - [ ] Criar a tag `v0.1.2` somente após o reteste manual.
-- [ ] Reteste manual: captura inicia no portátil, T1/T4/T5 e hotword.
+- [x] Reteste manual aprovado pelo mantenedor (2026-12-12): captura inicia no portátil,
+  T1/T4/T5 e hotword confirmados.
 - [ ] Publicar a release (pré-release) depois da validação; `1.0.0` só com autorização.
 
 ## Oitava rodada — Áudio, hotword fixa e identidade de fonte (EM ANDAMENTO)
