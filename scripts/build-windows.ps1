@@ -107,7 +107,21 @@ try { $dirty = [bool](((& git status --porcelain) -join "").Trim()) } catch { }
 $pythonVersion = (& $Python -c "import sys; print(sys.version.split()[0])").Trim()
 $pyinstallerVersion = (& $Python -c "import PyInstaller; print(PyInstaller.__version__)").Trim()
 $innoVersion = ""
-if ($isccPath) { $innoVersion = (Get-Item $isccPath).VersionInfo.ProductVersion }
+if ($isccPath) {
+    $innoVersion = (Get-Item $isccPath).VersionInfo.ProductVersion
+    if (-not $innoVersion -or $innoVersion -eq "0.0.0.0") {
+        $uninstallKeys = @(
+            "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1",
+            "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1",
+            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1"
+        )
+        foreach ($key in $uninstallKeys) {
+            $displayVersion = (Get-ItemProperty $key -ErrorAction SilentlyContinue).DisplayVersion
+            if ($displayVersion) { $innoVersion = $displayVersion; break }
+        }
+    }
+    if (-not $innoVersion -or $innoVersion -eq "0.0.0.0") { $innoVersion = "6" }
+}
 $buildInfo = [ordered]@{
     name = "Sopro"
     version = $Version
