@@ -39,12 +39,13 @@ auditiva de B3.
 
 **Tarefa inicial da próxima sessão — revisar antes de avançar:**
 
-1. Reteste manual no portátil 0.1.2: confirmar que a captura inicia sem o erro de
-   `default_sample_rate`, além de hotword “sopro”, trilhas tri-state, tema dark-tech,
-   captura loopback/microfone (A5.1) e som do pop-up. Roteiro em
-   `docs/roadmap/14-testes-e-qualidade.md` (§ Roteiro manual — 0.1.1).
+1. Reteste manual do portátil 0.1.2 **aprovado** em 2026-12-12 (captura sem o erro de
+   `default_sample_rate`, hotword “sopro”, trilhas tri-state, tema dark-tech,
+   loopback/microfone A5.1 e som do pop-up); release `v0.1.2` publicada.
 2. Validar auditivamente **B3** (som de bolha já implementado em `core/audio/chime.py`).
-3. Iniciar a **Fase 7** pelo F7.0 (Clerk, Neon, R2 e Worker) após revisar o plano abaixo;
+3. Planejar o backlog crítico de **fonética de inglês com sotaque brasileiro** (seção
+   abaixo) e decidir se entra antes da Fase 7.
+4. Iniciar a **Fase 7** pelo F7.0 (Clerk, Neon, R2 e Worker) após revisar o plano abaixo;
    a Fase 6 (curadoria) continua planejada.
 
 ## Backlog do mantenedor — registrado em 2026-12-12
@@ -62,7 +63,7 @@ auditiva de B3.
   (ALSA/PulseAudio no lugar do WASAPI), dependências nativas, desempenho, tamanho e formato
   de distribuição (tar.gz/deb/AppImage); só depois de estabilizar o desktop 1.x.
 
-## Nona rodada — Captura fantasma e versionamento 0.1.2 (EM ANDAMENTO)
+## Nona rodada — Captura fantasma e versionamento 0.1.2 (CONCLUÍDA)
 
 Derivada do reteste do portátil `0.1.1`: a captura falhava com
 `falha ao iniciar a captura: default_sample_rate deve ser positivo`. A causa era um
@@ -81,10 +82,12 @@ dispositivo WASAPI fantasma (índice 24, sem canais e com taxa 0) classificado c
 - [x] Gerar os artefatos `0.1.2` e conferir hashes/smoke (portátil extraído e `--demo`
   com exit 0; instalador e `Sopro.exe` com versão `0.1.2`).
 - [x] Commitar as fontes e o `build-info.json`; push imediato com o commit de registro.
-- [ ] Criar a tag `v0.1.2` somente após o reteste manual.
+- [x] Criar a tag `v0.1.2` após o reteste manual; CI verde (run `48996768119`), `build-info`
+  do commit `543fa2a` com `dirty=false`, hashes conferidos e smoke do portátil CI exit 0.
 - [x] Reteste manual aprovado pelo mantenedor (2026-12-12): captura inicia no portátil,
   T1/T4/T5 e hotword confirmados.
-- [ ] Publicar a release (pré-release) depois da validação; `1.0.0` só com autorização.
+- [x] Publicar a release pré-release:
+  https://github.com/cavalcanteprofissional/sopro/releases/tag/v0.1.2 (`1.0.0` só com autorização).
 
 ## Oitava rodada — Áudio, hotword fixa e identidade de fonte (EM ANDAMENTO)
 
