@@ -42,6 +42,13 @@ artefatos `0.1.3` (portátil + Setup + hashes) gerados e smoke do exe congelado 
 `vocabulary_hint` regional, `platform/location/` (winsdk opcional), página **"Fonética"** no
 hub e consentimento no assistente. Versionamento/rebuild da `0.2.0` ainda pendentes.
 
+**Atualização (2026-12-13, pendência registrada):** no mixer de áudio do Windows (bandeja/
+"Aplicativos"), a sessão pode aparecer como **"Python"** quando executado via `python.exe`
+(host). Não há integração com `IAudioSessionControl`/`SetDisplayName` no código atual
+(captura via PyAudioWPatch/PortAudio). **Registrar para depois**: avaliar definição dinâmica
+do nome da sessão do processo (Windows-only, com fallback silencioso) para exibir **"Sopro"**
+ou o nome da aplicação; documentar diferença entre fonte (`python` vs executável congelado).
+
 > **Reteste manual (4ª rodada):** o mantenedor validou o *demo* ("tudo ok") e pediu uma nova
 > rodada — ver a seção **"Quinta rodada — UI/UX, fonte de captura e glossário"** abaixo.
 > **A quinta rodada está concluída** (A5.0–A5.6); falta apenas a confirmação de campo do
@@ -67,7 +74,14 @@ hub e consentimento no assistente. Versionamento/rebuild da `0.2.0` ainda penden
   sotaque regional, em vez de um inglês genérico. Inclui: mapear fonemas pt-BR→en,
   `initial_prompt`/viés de vocabulário por região, avaliação com fala real acentuada,
   configuração explícita do sotaque na primeira execução e fallback quando a localização
-  não for autorizada.
+  não for autorizada. *(Fatia 0.2.0 implementada: ver atualização acima; seguir com validação
+  em campo e ajustes.)*
+- [ ] **Nome da sessão de áudio no Windows (mixer mostra "Python"):** quando o app roda via
+  `python.exe`, o sistema de áudio do Windows pode listar a sessão como **"Python"** (host do
+  processo), não "Sopro". Registrar para avaliação posterior: integração Windows-only com
+  `IAudioSessionControl`/`SetDisplayName` no PID atual após iniciar captura (PyAudioWPatch/
+  PortAudio), com fallback silencioso; documentar diferença entre execução em fonte e
+  executável congelado (`Sopro.exe`). Sem mudança de código por ora.
 - [ ] **Alvo embarcado: BitDogLab V7 — RP2040/RP2350 (muito futuro):** o hardware do
   mantenedor é a placa **BitDogLab V7** (Escola 4.0/FEEC-Unicamp, licença CERN-OHL-S v2.0),
   baseada em **RP2040/RP2350** (Pico-compatível, **não** ARM64 Linux). Recursos: LED RGB,
