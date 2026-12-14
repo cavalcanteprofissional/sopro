@@ -13,6 +13,7 @@ from typing import Any, Mapping
 from sopro.core.audio import SOURCE_LABELS
 from sopro.core.hotkeys import HotkeyError, parse_hotkey
 from sopro.core.hotword.constants import WAKE_WORD
+from sopro.core.location import ACCENT_OFF, ACCENT_PROFILES, ACCENT_SOURCES
 
 SETTINGS_KEY = "config"
 
@@ -96,9 +97,19 @@ class Settings:
     """Trilhas ativas quando ``tracks_mode == "custom"``."""
     tracks_mode: str = "all"
     """Seleção de trilhas: ``all`` (todas), ``base`` (só base) ou ``custom``."""
+    accent_profile: str = ACCENT_OFF
+    """Perfil de sotaque pt-BR→EN (``off``/``pt-br-general``/``pt-br-northeast``)."""
+    accent_source: str = "manual"
+    """Origem do perfil: ``auto`` (localização) ou ``manual`` (override na UI)."""
+    location_opt_in: bool = False
+    """Consentimento para usar a geolocalização do SO (LGPD)."""
+    location_region: str = ""
+    """Macro-região detectada (ex.: ``BR-NE``); nunca guarda coordenadas."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "hotword_phrase", WAKE_WORD)
+        if not self.location_opt_in:
+            object.__setattr__(self, "location_region", "")
         if self.tracks_mode == "base":
             object.__setattr__(self, "active_tracks", ())
         if self.active_tracks and self.tracks_mode == "all":
@@ -131,6 +142,10 @@ class Settings:
             raise ConfigError(f"tema inválido: {self.theme!r}")
         if self.tracks_mode not in TRACK_MODES:
             raise ConfigError(f"tracks_mode inválido: {self.tracks_mode!r}")
+        if self.accent_profile not in ACCENT_PROFILES:
+            raise ConfigError(f"accent_profile inválido: {self.accent_profile!r}")
+        if self.accent_source not in ACCENT_SOURCES:
+            raise ConfigError(f"accent_source inválido: {self.accent_source!r}")
         if self.hotword_backend != "stt_short":
             raise ConfigError(f"hotword_backend inválido: {self.hotword_backend!r}")
         if not 0 <= self.hotword_sensitivity <= 1:

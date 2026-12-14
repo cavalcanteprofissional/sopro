@@ -187,7 +187,11 @@ em [`docs/roadmap/`](docs/roadmap/) — em especial
   com o mic ativo, o sistema aguarda 500 ms para a mesma fala ser atribuída ao microfone.
   Falas repetidas são deduplicadas e o cartão/bandeja mostram a origem.
 - **Tema dark-tech** (ciano/violeta) com tokens centralizados e tema claro preservado.
-- **Hub** único com Status, Configurações, Glossários, Termos, Histórico e Demonstração.
+- **Perfil de sotaque pt-BR→EN** (geral ou nordestino) com variantes fonéticas conservadoras
+  no casamento e viés de vocabulário; localização **opt-in** sugere o perfil e guarda só a
+  região, nunca as coordenadas.
+- **Hub** único com Status, Configurações, Fonética, Glossários, Termos, Histórico e
+  Demonstração.
 - **Histórico** com busca, filtro por “aprendido” e período, além de exportação CSV/Markdown.
 - **Bandeja** com atalhos para pausar, abrir o hub, revisar o histórico e ver um exemplo de
   pop-up — e um segundo atalho global para abrir o histórico diretamente.
@@ -490,7 +494,8 @@ Provedor de IA em nuvem (Groq STT/LLM) só com opt-in, aviso e indicador permane
 modo, o segmento de áudio é enviado ao provedor. Na Fase 7 planejada, histórico e glossários
 do usuário passam a ser sincronizados via Clerk/Neon/R2, com backup de 30 dias. Gravar ou
 transcrever reuniões pode exigir consentimento dos participantes (LGPD — Lei 13.709/2018).
-Veja [SECURITY.md](SECURITY.md).
+A localização é opcional: quando autorizada, apenas a macro-região é guardada para sugerir o
+perfil de sotaque; latitude/longitude são descartadas. Veja [SECURITY.md](SECURITY.md).
 
 ## 📄 Licença
 

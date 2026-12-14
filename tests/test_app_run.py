@@ -33,12 +33,18 @@ def test_parser_flags():
 
 def test_matcher_config_wires_fuzzy_and_policy():
     config = _matcher_config(
-        Settings(cooldown_s=12.0, budget_per_minute=3, matcher_fuzzy=True)
+        Settings(
+            cooldown_s=12.0,
+            budget_per_minute=3,
+            matcher_fuzzy=True,
+            accent_profile="pt-br-northeast",
+        )
     )
 
     assert config.cooldown_s == 12.0
     assert config.max_popups_per_minute == 3
     assert config.fuzzy is True
+    assert config.accent_profile == "pt-br-northeast"
 
 
 def test_main_reports_missing_ui_extra(monkeypatch, tmp_path):

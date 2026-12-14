@@ -10,9 +10,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sopro.core.audio.contracts import SOURCE_MIC, SOURCE_SYSTEM
+
 LIGHT = "light"
 DARK = "dark"
 SYSTEM = "system"
+
+# Marcadores de captura: cores fixas (entre temas) para reconhecimento imediato.
+SOURCE_SYSTEM_COLOR = "#38BDF8"
+SOURCE_MIC_COLOR = "#22C55E"
+STANDBY_COLOR = "#94A3B8"
+BADGE_TEXT_COLOR = "#07131F"
+ICON_INNER_COLOR = "#FFFFFF"
 
 
 @dataclass(frozen=True)
@@ -150,6 +159,12 @@ def indicator_colors(theme: str | None = None) -> dict[str, str]:
     """
     palette(theme)
     return dict(_INDICATOR_COLORS)
+
+
+def source_colors(theme: str | None = None) -> dict[str, str]:
+    """Cores fixas das fontes de captura (sistema/microfone), estáveis por tema."""
+    palette(theme)
+    return {SOURCE_SYSTEM: SOURCE_SYSTEM_COLOR, SOURCE_MIC: SOURCE_MIC_COLOR}
 
 
 def app_stylesheet(theme: str) -> str:

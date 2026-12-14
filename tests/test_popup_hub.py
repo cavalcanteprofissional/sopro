@@ -150,3 +150,18 @@ def test_status_page_shows_capture_per_source(qt_app):
     assert "12s" in page._source_labels["mic"].text()
     assert page._source_bars["mic"].value() == 80
     assert page._source_bars["system"].value() == 40
+
+
+def test_hub_applies_phonetics_page(qt_app, tmp_path):
+    repo = _repo()
+    hub = HubWindow(repo, Settings(active_domains=("tech-en-pt",)), tmp_path)
+    seen = []
+    hub.settings_saved.connect(seen.append)
+
+    hub.show_page("Fonética")
+    index = hub._phonetics._profile.findData("pt-br-northeast")
+    hub._phonetics._profile.setCurrentIndex(index)
+    hub._apply_current()
+
+    assert seen and seen[0].accent_profile == "pt-br-northeast"
+    assert seen[0].accent_source == "manual"

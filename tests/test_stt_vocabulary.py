@@ -51,3 +51,13 @@ def test_hint_respects_token_limit_and_deduplicates():
     assert len(hint) == 2
     assert hint.count("alpha") == 1
     assert vocabulary_hint(package, limit=0) == ()
+
+
+def test_hint_adds_phonetic_variants_when_profile_active():
+    package = make_package([make_term(canonical_en="school", priority=1)])
+
+    assert "eschool" not in vocabulary_hint(package)
+    hint = vocabulary_hint(package, accent_profile="pt-br-general")
+
+    assert "school" in hint
+    assert "eschool" in hint

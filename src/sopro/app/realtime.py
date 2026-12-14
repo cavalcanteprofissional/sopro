@@ -1,8 +1,10 @@
 """Loop em tempo real: captura → VAD incremental → detecção (docs/02 §5).
 
-Consome quadros de uma ``AudioSource``, mantém um ``StreamingSegmenter`` por fonte
-(sistema/microfone), e entrega cada trecho de fala ao ``DetectionService``. É
-independente de UI; o app injeta a fonte concreta de plataforma.
+Consome quadros de uma ``AudioSource``, delega o roteamento por fonte ao
+``CaptureRouter`` (segmentador, fonte ativa, nível/saúde) e a prioridade do
+microfone ao ``SourceArbiter``, entregando cada trecho de fala ao
+``DetectionService``. É independente de UI; o app injeta a fonte concreta de
+plataforma.
 
 A leitura da fonte e o processamento rodam em threads separadas, com uma fila por
 fonte (o microfone tem prioridade). Assim, a captura continua enchendo o buffer
@@ -13,10 +15,14 @@ from __future__ import annotations
 
 import queue
 import threading
-import time
 from typing import Callable
 
 from sopro.app.detection import Detection, DetectionService
+from sopro.app.routing import (
+    DEFAULT_ARBITRATION_MS,
+    CaptureRouter,
+    SourceArbiter,
+)
 from sopro.core.audio.contracts import (
     SOURCE_LABELS,
     SOURCE_MIC,
@@ -24,11 +30,16 @@ from sopro.core.audio.contracts import (
     AudioFrame,
     AudioSource,
 )
-from sopro.core.audio.pcm import rms
-from sopro.core.vad import SpeechSegment, StreamingSegmenter, VadConfig
+from sopro.core.vad import SpeechSegment, VadConfig
 
-DEFAULT_ARBITRATION_MS = 500.0
 DEFAULT_QUEUE_SIZE = 256
+
+__all__ = [
+    "DEFAULT_ARBITRATION_MS",
+    "DEFAULT_QUEUE_SIZE",
+    "RealtimePipeline",
+    "default_frame",
+]
 
 
 class RealtimePipeline:
@@ -54,59 +65,39 @@ class RealtimePipeline:
     ) -> None:
         self._service = service
         self._vad_config = vad_config or VadConfig()
-        self._segmenters: dict[str, StreamingSegmenter] = {}
         self._on_level = on_level
         self._on_source_level = on_source_level
         self._on_analyzing = on_analyzing
         self._on_analyzing_source = on_analyzing_source
         self._on_frame = on_frame
-        self._active_sources: set[str] | None = None
-        self._arbitration_s = max(0.0, float(arbitration_ms) / 1000.0)
-        self._clock = clock or time.monotonic
-        self._pending: list[tuple[float, str, SpeechSegment]] = []
+        self._router = CaptureRouter(self._vad_config, clock=clock)
+        self._arbiter = SourceArbiter(arbitration_ms, clock=clock)
 
     @property
     def service(self) -> DetectionService:
         return self._service
 
-    def _segmenter(self, source: str) -> StreamingSegmenter:
-        segmenter = self._segmenters.get(source)
-        if segmenter is None:
-            segmenter = StreamingSegmenter(self._vad_config)
-            self._segmenters[source] = segmenter
-        return segmenter
+    @property
+    def router(self) -> CaptureRouter:
+        return self._router
+
+    @property
+    def arbiter(self) -> SourceArbiter:
+        return self._arbiter
 
     def set_source_active(self, source: str, active: bool) -> None:
         """Liga/desliga a detecção de uma fonte sem parar a captura dela."""
-        if self._active_sources is None:
-            self._active_sources = set(SOURCE_LABELS)
-        if active:
-            self._active_sources.add(source)
-        else:
-            self._active_sources.discard(source)
-        segmenter = self._segmenters.get(source)
-        if segmenter is not None:
-            segmenter.reset()
+        self._router.set_source_active(source, active)
 
     def is_source_active(self, source: str) -> bool:
-        return self._active_sources is None or source in self._active_sources
+        return self._router.is_source_active(source)
 
     def _report_level(self, source: str, pcm: bytes) -> None:
-        value = rms(pcm)
-        threshold = float(self._vad_config.energy_threshold)
-        level = min(1.0, value / (threshold * 4.0)) if threshold > 0 else 0.0
-        speaking = value >= threshold
+        level, speaking = self._router.level(source, pcm)
         if self._on_source_level is not None:
             self._on_source_level(source, level, speaking)
         if self._on_level is not None:
             self._on_level(level, speaking)
-
-    def _mic_arbitrates(self) -> bool:
-        return (
-            self._arbitration_s > 0
-            and self._active_sources is not None
-            and SOURCE_MIC in self._active_sources
-        )
 
     def _process(self, speech: SpeechSegment, source: str) -> list[Detection]:
         if self._on_analyzing is not None:
@@ -125,19 +116,8 @@ class RealtimePipeline:
         self, now: float | None = None, *, force: bool = False
     ) -> list[Detection]:
         """Processa trechos do sistema cuja janela de arbitragem expirou."""
-        if not self._pending:
-            return []
-        current = self._clock() if now is None else now
-        ready: list[tuple[str, SpeechSegment]] = []
-        waiting: list[tuple[float, str, SpeechSegment]] = []
-        for deadline, source, speech in self._pending:
-            if force or deadline <= current:
-                ready.append((source, speech))
-            else:
-                waiting.append((deadline, source, speech))
-        self._pending = waiting
         detections: list[Detection] = []
-        for source, speech in ready:
+        for source, speech in self._arbiter.flush(now, force=force):
             detections.extend(self._process(speech, source))
         return detections
 
@@ -149,11 +129,10 @@ class RealtimePipeline:
         detections = self.flush_pending()
         if not self.is_source_active(frame.source):
             return detections
-        for speech in self._segmenter(frame.source).feed(frame.pcm):
-            if frame.source == SOURCE_SYSTEM and self._mic_arbitrates():
-                self._pending.append(
-                    (self._clock() + self._arbitration_s, frame.source, speech)
-                )
+        for speech in self._router.feed(frame.source, frame.pcm):
+            if self._arbiter.defers(
+                frame.source, speech, mic_active=self._router.mic_arbitrates
+            ):
                 continue
             detections.extend(self._process(speech, frame.source))
             if frame.source == SOURCE_MIC:
@@ -162,11 +141,7 @@ class RealtimePipeline:
 
     def drain(self) -> list[Detection]:
         """Encerra a coleta emitindo os trechos em andamento de cada fonte."""
-        pending: list[tuple[str, SpeechSegment]] = []
-        for source, segmenter in self._segmenters.items():
-            if not self.is_source_active(source):
-                continue
-            pending.extend((source, speech) for speech in segmenter.flush())
+        pending = self._router.drain()
         detections: list[Detection] = []
         for source, speech in pending:
             if source == SOURCE_MIC:

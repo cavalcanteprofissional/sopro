@@ -148,3 +148,40 @@ def test_hotword_phrase_is_fixed():
 
     assert Settings(hotword_phrase="outra").hotword_phrase == WAKE_WORD
     assert Settings.from_dict({"hotword_phrase": "outra"}).hotword_phrase == WAKE_WORD
+
+
+def test_accent_defaults_and_validation():
+    settings = Settings()
+    assert settings.accent_profile == "off"
+    assert settings.accent_source == "manual"
+    assert settings.location_opt_in is False
+    assert settings.location_region == ""
+    with pytest.raises(ConfigError):
+        Settings(accent_profile="nope")
+    with pytest.raises(ConfigError):
+        Settings(accent_source="nope")
+
+
+def test_location_region_cleared_without_opt_in():
+    assert Settings(location_region="BR-NE").location_region == ""
+    opted_in = Settings(location_opt_in=True, location_region="BR-NE")
+    assert opted_in.location_region == "BR-NE"
+
+
+def test_accent_fields_round_trip():
+    settings = Settings(
+        accent_profile="pt-br-northeast",
+        accent_source="auto",
+        location_opt_in=True,
+        location_region="BR-NE",
+    )
+    again = Settings.from_dict(settings.to_dict())
+    assert again.accent_profile == "pt-br-northeast"
+    assert again.accent_source == "auto"
+    assert again.location_region == "BR-NE"
+
+
+def test_legacy_config_defaults_to_accent_off():
+    settings = Settings.from_dict({"theme": "dark"})
+    assert settings.accent_profile == "off"
+    assert settings.accent_source == "manual"

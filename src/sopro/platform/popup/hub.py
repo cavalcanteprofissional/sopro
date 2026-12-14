@@ -7,7 +7,7 @@ A janela apenas emite intenções; o orquestrador (``run.py``) persiste e reflet
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import Signal
@@ -33,6 +33,7 @@ from sopro.platform.popup.pages import (
     StatusPage,
     TermsPage,
 )
+from sopro.platform.popup.phonetics_page import PhoneticsPage
 from sopro.platform.popup.settings_window import SettingsPage
 from sopro.platform.popup.status_indicator import IndicatorState
 
@@ -58,6 +59,7 @@ class HubWindow(QWidget):
         *,
         demo_pairs: Sequence[tuple[str, str]] = (),
         device_choices: Sequence[tuple[str, str | None, str]] = (),
+        detect_location: Callable[[], object] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("SoproHub")
@@ -72,6 +74,9 @@ class HubWindow(QWidget):
             domain_choices=load_domain_choices(domains_root, repo=repo),
             device_choices=device_choices,
         )
+        self._phonetics = PhoneticsPage(
+            settings, detect_location=detect_location
+        )
         self._glossary = GlossaryPage(repo, domains_root, settings)
         self._terms = TermsPage(repo, settings)
         self._history = HistoryPage(repo)
@@ -82,6 +87,7 @@ class HubWindow(QWidget):
         self._pages = [
             ("Status", self._status),
             ("Configurações", self._settings_page),
+            ("Fonética", self._phonetics),
             ("Glossários", self._glossary),
             ("Termos", self._terms),
             ("Histórico", self._history),
@@ -141,7 +147,7 @@ class HubWindow(QWidget):
     def _on_nav_changed(self, row: int) -> None:
         self._stack.setCurrentIndex(row)
         title = self._pages[row][0] if 0 <= row < len(self._pages) else ""
-        self._apply.setEnabled(title in ("Configurações", "Glossários"))
+        self._apply.setEnabled(title in ("Configurações", "Fonética", "Glossários"))
 
     # -- reflexo do estado no indicador ------------------------------------
     def set_state(self, state: IndicatorState) -> None:
@@ -165,6 +171,7 @@ class HubWindow(QWidget):
     def update_settings(self, settings: Settings) -> None:
         """Mantém páginas e páginas-filhas alinhadas após Aplicar/assistente."""
         self._settings_page.update_settings(settings)
+        self._phonetics.update_settings(settings)
         self._glossary.update_settings(settings)
         self._status.update_settings(settings)
 
@@ -180,6 +187,12 @@ class HubWindow(QWidget):
             api_key = self._settings_page.take_api_key()
             if api_key:
                 self.secret_saved.emit(api_key)
+        elif isinstance(page, PhoneticsPage):
+            new_settings = self._phonetics.resolve_settings()
+            if new_settings is None:
+                return
+            self._phonetics.update_settings(new_settings)
+            self.settings_saved.emit(new_settings)
         elif isinstance(page, GlossaryPage):
             new_settings = self._glossary.commit()
             self._glossary._settings = new_settings

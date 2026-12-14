@@ -21,7 +21,9 @@ from difflib import SequenceMatcher
 from typing import Callable
 
 from sopro.core.glossary.package import DomainPackage, Term
+from sopro.core.location import ACCENT_OFF, ACCENT_PROFILES
 from sopro.core.text import normalize, tokenize
+from sopro.core.text.phonetics import accent_variants
 
 MAX_NGRAM = 4
 MAX_ACRONYM_LETTERS = 8
@@ -55,12 +57,15 @@ class MatcherConfig:
     fuzzy: bool = False
     fuzzy_threshold: float = DEFAULT_FUZZY_THRESHOLD
     fuzzy_min_length: int = DEFAULT_FUZZY_MIN_LENGTH
+    accent_profile: str = ACCENT_OFF
 
     def __post_init__(self) -> None:
         if not 0.0 < self.fuzzy_threshold <= 1.0:
             raise ValueError("fuzzy_threshold deve estar em (0, 1]")
         if self.fuzzy_min_length < 3:
             raise ValueError("fuzzy_min_length deve ser pelo menos 3")
+        if self.accent_profile not in ACCENT_PROFILES:
+            raise ValueError(f"accent_profile inválido: {self.accent_profile!r}")
 
 
 def pluralize(word: str) -> str:
@@ -209,6 +214,29 @@ class Matcher:
         self._fuzzy_index = {
             length: tuple(items) for length, items in fuzzy_bucket.items()
         }
+        self._add_phonetic_keys()
+
+    def _add_phonetic_keys(self) -> None:
+        """Adiciona grafias com sotaque para chaves de um token (opt-in).
+
+        Só chaves canônicas de **um** token, não-acrônimo, ganham variantes; a
+        chave canônica sempre prevalece quando há colisão.
+        """
+        profile = self._config.accent_profile
+        if profile == ACCENT_OFF:
+            return
+        additions: dict[tuple[str, ...], tuple[Term, ...]] = {}
+        for key, terms in self._terms_by_key.items():
+            if len(key) != 1 or not key[0].isalpha():
+                continue
+            if all(term.pos == "acronym" for term in terms):
+                continue
+            for variant in accent_variants(key[0], profile):
+                variant_key = (variant,)
+                if variant_key in self._terms_by_key or variant_key in additions:
+                    continue
+                additions[variant_key] = terms
+        self._terms_by_key.update(additions)
 
     def _select(self, terms: tuple[Term, ...], context: tuple[str, ...]) -> Term | None:
         """Escolhe o termo elegível; termos na lista de exclusão exigem contexto."""

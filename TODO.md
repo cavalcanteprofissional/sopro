@@ -32,6 +32,16 @@ como frente de pesquisa, incluindo o guia de mensuração e calibração do ruí
 (`14-mensuracao-e-calibracao.md`). Pendentes: reteste manual de áudio (T1/T4/T5) e validação
 auditiva de B3.
 
+**Atualização (2026-12-13):** **0.1.3 concluído** — A8.3 (roteamento formal de fontes), A5.3
+(tokens de cor da captura), CHANGELOG reconciliado (A8 em `[0.1.2]`), gate **499 testes** e
+artefatos `0.1.3` (portátil + Setup + hashes) gerados e smoke do exe congelado OK.
+
+**Atualização (2026-12-13, 0.2.0):** fatia vertical de fonética **implementada** (A–E da
+"Décima rodada"): `Settings` com `accent_profile`/`accent_source`/`location_opt_in`/
+`location_region`, `core/location.py`, `core/text/phonetics.py`, índice fonético no matcher,
+`vocabulary_hint` regional, `platform/location/` (winsdk opcional), página **"Fonética"** no
+hub e consentimento no assistente. Versionamento/rebuild da `0.2.0` ainda pendentes.
+
 > **Reteste manual (4ª rodada):** o mantenedor validou o *demo* ("tudo ok") e pediu uma nova
 > rodada — ver a seção **"Quinta rodada — UI/UX, fonte de captura e glossário"** abaixo.
 > **A quinta rodada está concluída** (A5.0–A5.6); falta apenas a confirmação de campo do
@@ -58,10 +68,57 @@ auditiva de B3.
   `initial_prompt`/viés de vocabulário por região, avaliação com fala real acentuada,
   configuração explícita do sotaque na primeira execução e fallback quando a localização
   não for autorizada.
-- [ ] **Compilar o sistema para Raspberry Pi (muito futuro):** empacotar/rodar em ARM64
-  Linux no Raspberry do mantenedor. Validar disponibilidade de PySide6, áudio
-  (ALSA/PulseAudio no lugar do WASAPI), dependências nativas, desempenho, tamanho e formato
-  de distribuição (tar.gz/deb/AppImage); só depois de estabilizar o desktop 1.x.
+- [ ] **Alvo embarcado: BitDogLab V7 — RP2040/RP2350 (muito futuro):** o hardware do
+  mantenedor é a placa **BitDogLab V7** (Escola 4.0/FEEC-Unicamp, licença CERN-OHL-S v2.0),
+  baseada em **RP2040/RP2350** (Pico-compatível, **não** ARM64 Linux). Recursos: LED RGB,
+  matriz 5×5 WS2812B, 3 botões, joystick analógico, buzzer, microfone analógico e display OLED;
+  firmware em MicroPython/C. O app Python/PySide6 **não roda** no MCU — avaliar apenas os
+  periféricos (indicador/entrada) como acessório. Só depois de estabilizar o desktop 1.x.
+
+## Décima rodada — Fechamento 0.1.3 e fonética 0.2.0 (PLANEJADA)
+
+Escopo aprovado pelo mantenedor em 2026-12-13. Ordem: fechar **0.1.3** (PATCH) e então a
+fatia vertical mínima de **0.2.0** (MINOR) para fonética pt-BR→EN.
+
+### 0.1.3 — PATCH (fechamento)
+
+- [x] **A8.3**: `CaptureRouter`/`SourceArbiter` em `src/sopro/app/routing.py`,
+  `RealtimePipeline` compondo as classes (comportamento preservado) e `tests/test_app_routing.py`.
+- [x] **A5.3**: tokens de cor da captura em `theme.py` (fonte/standby/badge/ícone), sem mudar
+  `STATE_COLORS`.
+- [x] **CHANGELOG**: itens A8 movidos de `[Unreleased]` para `[0.1.2]`; aberta a `[0.1.3]`.
+- [x] **Release**: bump `__version__` para `0.1.3`, gate completo e rebuild (portátil + Setup +
+  `SHA256SUMS.txt`). Gate: `pytest` **499**, `compileall`, validador (0 erros), smoke `--demo`
+  (fonte e exe congelado) exit 0. Artefatos:
+  `dist/Sopro-0.1.3-windows-x64-portable.zip`,
+  `dist/Sopro-0.1.3-windows-x64-setup.exe`, `dist/build-info.json` e `dist/SHA256SUMS.txt`.
+  Observação: o encerramento do processo (Qt/PySide6 no Windows) tem um *flake* de ~1/10
+  **pré-existente** (confirmado no HEAD): reexecutar o gate se sair com código 127.
+
+### 0.2.0 — MINOR (fonética automática por localização) — IMPLEMENTADA
+
+Decisões: **Windows Geolocation (WinRT/`winsdk`) + fallback de locale** (opt-in, LGPD; só região
+grosseira, nunca lat/lon); **aba dedicada "Fonética"** no hub; detecção no **assistente de
+primeira execução** + botão "Detectar novamente". Localização **não** mede fonética real: apenas
+pré-seleciona o perfil de sotaque; a adaptação vem de listas de variantes (e, no futuro, de
+correções do usuário).
+
+- [x] **A. Configuração e localização**: `Settings` (`location_opt_in`, `location_region`,
+  `accent_profile`, `accent_source`) e `core/location.py` (`region_from_coords` por bounding box
+  offline, `region_from_locale`, `profile_for_region`).
+- [x] **B. Núcleo fonético**: `core/text/phonetics.py` (variantes pt-BR→EN conservadoras),
+  `MatcherConfig.accent_profile` + índice fonético determinístico, `vocabulary_hint` regional no
+  `initial_prompt`; ligação em `app/run.py`.
+- [x] **C. Plataforma**: `platform/location/` com `LocationProvider` — Windows Geolocation
+  (`winsdk`, extra opcional `geo`) e fallback de locale; degradação graciosa para `off`.
+- [x] **D. UI**: `PhoneticsPage` no hub (+ navegação lateral), `FirstRunDialog` com consentimento
+  e "Detectar novamente"; aplicar perfil reconstrói o pipeline.
+- [x] **E. Testes e docs**: região/perfil, provider com fallback, variantes no matcher, hint
+  regional, migração de settings, página/first-run; docs/02 §4/§5/§9, roadmap, README, CHANGELOG.
+
+Perfis iniciais: `off`, `pt-br-general`, `pt-br-northeast` (região `BR-NE` → nordestino).
+Dependência: `geo = ["winsdk>=1.0"]` (opcional; sem ela cai para locale). Manual do mantenedor:
+T1–T6 de campo, validação auditiva B3, `needs_review=false`, benchmark whisper.cpp.
 
 ## Nona rodada — Captura fantasma e versionamento 0.1.2 (CONCLUÍDA)
 
@@ -138,9 +195,9 @@ pelo mantenedor em 2026-11-05:
 
 ### A8.3 — Roteamento e deduplicação (P0)
 
-- [ ] Introduzir `CaptureRouter`/`SourceArbiter`: nível e saúde por fonte, hotword só no mic,
-  microfone em standby sem detecção. *(Capacidades equivalentes já existem em
-  `RealtimePipeline`/`MicController`; falta apenas a classe formal.)*
+- [x] Introduzir `CaptureRouter`/`SourceArbiter`: nível e saúde por fonte, hotword só no mic,
+  microfone em standby sem detecção. (`src/sopro/app/routing.py`; `RealtimePipeline` compõe as
+  classes e `tests/test_app_routing.py` cobre o comportamento.)
 - [x] Deduplicar entre fontes (`source_dedup_window_s`, padrão 2 s), preferindo a primeira
   que chega; o microfone tende a chegar antes do loopback.
 - [x] Arbitragem de 500 ms com prioridade do microfone quando ele está ativo.
@@ -485,8 +542,9 @@ atrativo", com UI/UX ideal para a ferramenta; (b) **registrar a fonte** de cada 
 - [x] Ampliar `Palette` (accent_soft, success/warning/danger, surface_elevated, shadow,
   `font_family`) e criar a paleta **dark tecnológica** (padrão) + clara.
 - [x] Resolver `theme="system"` de verdade (detectar dark do SO via `winreg`); font-family real.
-- [ ] Centralizar cores hoje espalhadas: `status_indicator.py`, `tray.py`, `pages.py:66`.
-  (STATE_COLORS do indicador/bandeja mantidos de propósito — testes fixam os valores.)
+- [x] Centralizar cores hoje espalhadas: `status_indicator.py`, `tray.py`, `pages.py:66`.
+  Tokens de fonte/standby/badge/ícone em `theme.py`; `STATE_COLORS` mantidos de propósito
+  (testes fixam os valores).
 
 ### A5.4 — Pop-up e fonte (B1/B2/B3 + C2)
 
@@ -654,8 +712,8 @@ domínio lógico**, com seleção múltipla simultânea pelo usuário.
 
 - [x] Testes: agregação, migração v6, round-trip import/export, matcher sobre o agregado,
   hint priorizando trilha, UI agrupada.
-- [ ] `docs/02 §7/§9`, `docs/07 §7`, README, CHANGELOG; `pytest`; rebuild portátil +
-  instalador + `SHA256SUMS.txt`.
+- [x] `docs/02 §7/§9`, `docs/07 §7`, README, CHANGELOG; `pytest`; rebuild portátil +
+  instalador + `SHA256SUMS.txt` (rebuild `0.1.3` inclui as trilhas).
 
 ## Fase 5 — Escala e portabilidade
 

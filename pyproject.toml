@@ -37,6 +37,8 @@ secrets = ["keyring>=24"]
 ui = ["PySide6>=6.6"]
 # Embeddings reais para desambiguação (opcional); o hashing embutido não exige nada.
 rag = ["sentence-transformers>=2.5"]
+# Geolocalização do Windows para o perfil de sotaque (opcional, opt-in; docs/02 §5.2).
+geo = ["winsdk>=1.0"]
 # Empacotamento em executável standalone (docs/09).
 packaging = ["pyinstaller>=6.0"]
 dev = ["pytest>=8.0"]

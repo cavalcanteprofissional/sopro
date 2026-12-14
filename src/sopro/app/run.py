@@ -200,7 +200,15 @@ def _matcher_config(settings: Settings):
         cooldown_s=settings.cooldown_s,
         max_popups_per_minute=settings.budget_per_minute,
         fuzzy=settings.matcher_fuzzy,
+        accent_profile=settings.accent_profile,
     )
+
+
+def _detect_location():
+    """Detecta a região (geolocalização opt-in → locale) para o perfil de sotaque."""
+    from sopro.platform.location import LocationProvider
+
+    return LocationProvider().detect()
 
 
 def _build_llm_provider(settings, secret_store=None):
@@ -279,6 +287,7 @@ def _build_service(
         candidate_limiter=limiter,
         context_window_s=settings.resolution_window_s,
         save_context=settings.save_context,
+        accent_profile=settings.accent_profile,
         deduper=SourceDeduplicator(settings.source_dedup_window_s),
         language="en",
     )
@@ -411,7 +420,10 @@ def _maybe_first_run(args, repo: Repository, settings: Settings, domains_root: P
     choices = load_domain_choices(domains_root, repo=repo)
     try:
         dialog = FirstRunDialog(
-            settings, domain_slugs=slugs, domain_choices=choices
+            settings,
+            domain_slugs=slugs,
+            domain_choices=choices,
+            detect_location=_detect_location,
         )
     except TypeError:  # compatibilidade com diálogos injetados em testes
         dialog = FirstRunDialog(settings, domain_slugs=slugs)
@@ -994,6 +1006,15 @@ def _run(args, home, repo, settings, domains_root, instance=None) -> int:
             settings.system_device_id,
             settings.hotword_enabled,
         )
+        accent_changed = (
+            new_settings.accent_profile,
+            new_settings.accent_source,
+            new_settings.location_region,
+        ) != (
+            settings.accent_profile,
+            settings.accent_source,
+            settings.location_region,
+        )
         new_settings = replace(
             new_settings,
             indicator_x=settings.indicator_x,
@@ -1031,7 +1052,7 @@ def _run(args, home, repo, settings, domains_root, instance=None) -> int:
             mic_failed["value"] = False
         if hotword_changed or audio_changed:
             restart_hotword()
-        if domains or audio_changed:
+        if domains or audio_changed or accent_changed:
             restart_realtime()
         sync_pipeline_sources()
         emit_capture()
@@ -1088,7 +1109,10 @@ def _run(args, home, repo, settings, domains_root, instance=None) -> int:
         choices = load_domain_choices(domains_root, repo=repo)
         try:
             dialog = FirstRunDialog(
-                settings, domain_slugs=slugs, domain_choices=choices
+                settings,
+                domain_slugs=slugs,
+                domain_choices=choices,
+                detect_location=_detect_location,
             )
         except TypeError:  # compatibilidade com diálogos injetados
             dialog = FirstRunDialog(settings, domain_slugs=slugs)
@@ -1161,6 +1185,7 @@ def _run(args, home, repo, settings, domains_root, instance=None) -> int:
                 domains_root,
                 demo_pairs=demo_pairs,
                 device_choices=_audio_device_choices(),
+                detect_location=_detect_location,
             )
             hub.settings_saved.connect(on_hub_settings)
             hub.secret_saved.connect(on_secret_saved)

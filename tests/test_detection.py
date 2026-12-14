@@ -194,3 +194,17 @@ def test_process_pcm_segments_and_detects():
     detections = _service(provider).process_pcm(_tone_pcm(600))
 
     assert [d.term for d in detections] == ["transformer"]
+
+
+def test_hint_uses_accent_profile_from_matcher_config():
+    from tests.test_glossary_package import make_package, make_term
+
+    package = make_package([make_term(canonical_en="school", priority=1)])
+    service = DetectionService(
+        FakeProvider(""),
+        package,
+        matcher_config=MatcherConfig(accent_profile="pt-br-general"),
+    )
+
+    assert "school" in service._hint
+    assert "eschool" in service._hint

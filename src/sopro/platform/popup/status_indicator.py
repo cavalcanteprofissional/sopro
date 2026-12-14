@@ -22,14 +22,16 @@ from PySide6.QtWidgets import QWidget
 
 from sopro.core.audio.contracts import SOURCE_MIC, SOURCE_SYSTEM, source_label
 from sopro.core.audio.status import CaptureStatus, MicState
-from sopro.platform.popup.theme import DARK, indicator_colors
+from sopro.platform.popup.theme import (
+    BADGE_TEXT_COLOR,
+    DARK,
+    STANDBY_COLOR,
+    indicator_colors,
+    source_colors,
+)
 
 STATE_COLORS = indicator_colors(DARK)
-SOURCE_COLORS = {
-    SOURCE_SYSTEM: "#38BDF8",
-    SOURCE_MIC: "#22C55E",
-}
-STANDBY_COLOR = "#94A3B8"
+SOURCE_COLORS = source_colors(DARK)
 
 TICK_MS = 40
 PHASE_STEP = 0.16
@@ -148,7 +150,7 @@ def paint_status_dot(
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(tag_color))
     painter.drawRoundedRect(badge, size * 0.05, size * 0.05)
-    painter.setPen(QColor("#07131F"))
+    painter.setPen(QColor(BADGE_TEXT_COLOR))
     painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, tag)
 
 

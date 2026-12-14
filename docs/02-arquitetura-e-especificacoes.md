@@ -38,6 +38,10 @@ Princípio central: **o LLM não participa de toda frase.** O caminho rápido é
 | `config` | Preferências, perfis, chaves (armazenadas localmente) | — |
 | `app` | Orquestração, bandeja, atalhos, ciclo de vida | todos |
 
+**Roteamento (0.1.3):** `app/routing.py` isola `CaptureRouter` (segmentador, fonte ativa,
+nível/saúde e hotword só no microfone) e `SourceArbiter` (prioridade do microfone por ~500 ms).
+O `RealtimePipeline` apenas compõe essas classes, mantendo a API pública.
+
 **Regra de arquitetura:** `matcher`, `glossary`, `rag`, `llm`, `repo`, `config` formam o **núcleo** (sem dependência de SO ou UI). `audio` e `popup` são **camadas de plataforma**. Isso viabiliza portar para outros SO e mobile sem reescrever o núcleo.
 
 ## 3. Interfaces (contratos)
@@ -120,6 +124,27 @@ Princípio central: **o LLM não participa de toda frase.** O caminho rápido é
   nele, o som do pop-up não se transcreve como “sopro”.
 - **Debounce** de 1,5 s entre disparos; o log registra apenas a ativação, nunca o conteúdo
   da fala.
+
+### 5.2 Fonética pt-BR→EN e localização (`0.2.0`, implementado)
+
+- **Objetivo:** melhorar o reconhecimento de inglês técnico falado por brasileiros (sobretudo
+  nordestinos) por meio de um **perfil de sotaque** que ajusta o viés de vocabulário e as
+  variantes aceitas pelo matcher.
+- **Perfis iniciais:** `off`, `pt-br-general` e `pt-br-northeast`. `accent_source` indica
+  `auto` (detectado) ou `manual` (override na UI).
+- **Localização (opt-in, LGPD):** Windows Geolocation (WinRT/`winsdk`, extra opcional `geo`)
+  fornece coordenadas; o mapeamento para região é **offline** (bounding boxes do Brasil) e
+  **apenas a região grosseira** é persistida (`location_region`) — latitude/longitude nunca são
+  gravadas. Fallback para o locale/região do sistema quando a permissão é negada ou o extra não
+  está instalado; sem dados, o perfil fica `off`.
+- **A localização não mede fonética real:** ela apenas pré-seleciona o perfil; a adaptação vem
+  de listas conservadoras de variantes (epêntese “eschool”→`school`, queda de `-ing`→`-in`,
+  `-ed`→`-edi` e, no perfil nordestino, `th`→`t/d`)
+  e, no futuro, de correções do usuário.
+- **Integração:** `core/location.py` (região→perfil), `core/text/phonetics.py` (variantes),
+  `MatcherConfig.accent_profile` (índice fonético determinístico, comprimento mínimo, siglas
+  fora) e `vocabulary_hint` regional no `initial_prompt`. UI em página própria **“Fonética”** no
+  hub, com consentimento no assistente de primeira execução e botão “Detectar novamente”.
 
 ## 6. Modelo de dados (SQLite)
 
@@ -260,6 +285,9 @@ validador não mudam de comportamento.
 - Atalhos globais: pausar/retomar e abrir o histórico (`shortcut_history`).
 - Indicador de estado: mostrar/ocultar (`indicator_enabled`) e posição persistida
   (`indicator_x`/`indicator_y`).
+- Fonética (`0.2.0`, implementado): `accent_profile` (`off`/`pt-br-general`/`pt-br-northeast`),
+  `accent_source` (`auto`/`manual`), `location_opt_in` e `location_region` (região grosseira,
+  nunca coordenadas).
 
 ## 10. Privacidade e segurança
 
@@ -268,6 +296,10 @@ validador não mudam de comportamento.
   revogar a qualquer momento.
 - Chaves de API nunca em texto puro nos logs; logs sem conteúdo de fala por padrão.
 - Aviso de consentimento na primeira execução (LGPD/uso em reuniões).
+- **Localização (`0.2.0`, implementado, opt-in):** a geolocalização do Windows só é consultada com
+  consentimento explícito; o app persiste apenas a **região grosseira** e nunca latitude,
+  longitude ou endereço. O mapeamento região→sotaque é local; recusar ou remover a permissão
+  limpa `location_region` e volta o perfil para `off`/manual.
 - Hoje os dados do usuário ficam no SQLite local. A **Fase 7 planejada** move histórico,
   configurações e glossários para Clerk/Neon/R2, com isolamento por `user_id`, cache/outbox
   offline e backup de 30 dias no R2. Áudio continua **nunca** saindo do computador.

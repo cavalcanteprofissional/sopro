@@ -19,12 +19,14 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from sopro.core.audio import SOURCE_LABELS
 from sopro.core.config import ConfigError, Settings
+from sopro.core.location import REGION_LABELS, profile_for_region
 
 from sopro.platform.popup.glossary_tree import DomainChoice, GlossaryTree
 
@@ -41,7 +43,10 @@ def consent_notice() -> str:
         "• Ao usar o Sopro em reuniões ou aulas, você é responsável por informar os "
         "participantes e obter o consentimento exigido (LGPD — Lei 13.709/2018).\n"
         "• O trecho de contexto da fala fica desligado por padrão; você pode ativá-lo "
-        "depois nas configurações.\n\n"
+        "depois nas configurações.\n"
+        "• A localização é opcional: só é consultada com a sua autorização e o Sopro "
+        "guarda apenas a região, nunca as coordenadas, para sugerir um perfil de "
+        "sotaque.\n\n"
         "Confirme que entendeu e escolha suas preferências iniciais."
     )
 
@@ -57,6 +62,7 @@ class FirstRunDialog(QDialog):
         *,
         alert: Callable[[str], None] | None = None,
         domain_choices: Sequence[DomainChoice] = (),
+        detect_location: Callable[[], object] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(CONSENT_TITLE)
@@ -64,6 +70,8 @@ class FirstRunDialog(QDialog):
 
         self._original = settings
         self._alert = alert or self._qt_alert
+        self._detect_location = detect_location
+        self._detected_region = settings.location_region
 
         notice = QLabel(consent_notice())
         notice.setWordWrap(True)
@@ -106,6 +114,26 @@ class FirstRunDialog(QDialog):
             sources_layout.addWidget(check)
         form.addRow("Fontes de áudio", sources_widget)
 
+        self._location_opt_in = QCheckBox(
+            "Permitir detectar minha região para sugerir o perfil de sotaque (opcional)"
+        )
+        self._location_opt_in.setChecked(settings.location_opt_in)
+        self._location_status = QLabel()
+        self._location_status.setWordWrap(True)
+        detect_button = QPushButton("Detectar agora")
+        detect_button.clicked.connect(self._detect_location_now)
+        self._location_opt_in.toggled.connect(
+            lambda _checked: self._refresh_location_status()
+        )
+        location_widget = QWidget()
+        location_layout = QVBoxLayout(location_widget)
+        location_layout.setContentsMargins(0, 0, 0, 0)
+        location_layout.addWidget(self._location_opt_in)
+        location_layout.addWidget(detect_button)
+        location_layout.addWidget(self._location_status)
+        form.addRow("Sotaque por localização", location_widget)
+        self._refresh_location_status()
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -124,6 +152,43 @@ class FirstRunDialog(QDialog):
     def _checked(self, checks: dict[str, QCheckBox]) -> tuple[str, ...]:
         return tuple(key for key, box in checks.items() if box.isChecked())
 
+    def _refresh_location_status(self) -> None:
+        if not self._location_opt_in.isChecked():
+            self._location_status.setText("Desativado (perfil escolhido manualmente).")
+        elif not self._detected_region:
+            self._location_status.setText("Ainda não detectada.")
+        else:
+            label = REGION_LABELS.get(self._detected_region, self._detected_region)
+            self._location_status.setText(
+                f"Região detectada: {label} ({self._detected_region})."
+            )
+
+    def _detect_region(self) -> str:
+        if self._detect_location is None:
+            return ""
+        try:
+            result = self._detect_location()
+        except Exception as exc:  # noqa: BLE001 - detecção é best-effort
+            self._location_status.setText(f"Falha ao detectar: {exc}")
+            return ""
+        return getattr(result, "region", "") or ""
+
+    def _detect_location_now(self) -> None:
+        if not self._location_opt_in.isChecked():
+            self._location_status.setText(
+                "Marque a autorização para detectar a região."
+            )
+            return
+        region = self._detect_region()
+        if not region:
+            self._detected_region = ""
+            self._location_status.setText(
+                "Região não identificada; escolha o perfil manualmente."
+            )
+            return
+        self._detected_region = region
+        self._refresh_location_status()
+
     def current_settings(self) -> Settings:
         """Monta e valida as preferências iniciais (pode lançar ``ConfigError``)."""
         if self._tree is not None:
@@ -134,6 +199,22 @@ class FirstRunDialog(QDialog):
             tracks = self._original.active_tracks
             tracks_mode = getattr(self._original, "tracks_mode", "all")
         sources = self._checked(self._source_checks) or self._original.audio_sources
+        opt_in = self._location_opt_in.isChecked()
+        profile = self._original.accent_profile
+        accent_source = self._original.accent_source
+        region = ""
+        if opt_in:
+            if not self._detected_region:
+                self._detected_region = self._detect_region()
+            if self._detected_region:
+                region = self._detected_region
+                profile = profile_for_region(region)
+                accent_source = "auto"
+            else:
+                accent_source = "manual"
+        elif accent_source == "auto":
+            profile = "off"
+            accent_source = "manual"
         return replace(
             self._original,
             active_domains=domains,
@@ -141,6 +222,10 @@ class FirstRunDialog(QDialog):
             tracks_mode=tracks_mode,
             output_lang=self._output_lang.text().strip(),
             audio_sources=sources,
+            accent_profile=profile,
+            accent_source=accent_source,
+            location_opt_in=opt_in,
+            location_region=region,
             first_run_done=True,
         )
 

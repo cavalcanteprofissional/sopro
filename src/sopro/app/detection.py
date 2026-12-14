@@ -93,6 +93,7 @@ class DetectionService:
         save_context: bool = False,
         language: str = "en",
         vocab_limit: int | None = None,
+        accent_profile: str | None = None,
         min_confidence: float = DEFAULT_MIN_CONFIDENCE,
         deduper: SourceDeduplicator | None = None,
         clock: Callable[[], float] | None = None,
@@ -101,6 +102,11 @@ class DetectionService:
         self._package = package
         self._terms: dict[str, Term] = {t.canonical_en: t for t in package.terms}
         self._matcher = matcher or Matcher(package, matcher_config)
+        profile = (
+            accent_profile
+            if accent_profile is not None
+            else self._matcher.config.accent_profile
+        )
         self._repo = repo
         self._domain_id = domain_id
         self._domain_ids = tuple(domain_ids) or (
@@ -122,9 +128,11 @@ class DetectionService:
         self._language = language
         self._min_confidence = max(0.0, min(1.0, min_confidence))
         self._hint = (
-            vocabulary_hint(package, vocab_limit, active_tracks)
+            vocabulary_hint(package, vocab_limit, active_tracks, profile)
             if vocab_limit is not None
-            else vocabulary_hint(package, active_tracks=active_tracks)
+            else vocabulary_hint(
+                package, active_tracks=active_tracks, accent_profile=profile
+            )
         )
         self._clock = clock or time.monotonic
         self._deduper = deduper or SourceDeduplicator(clock=self._clock)

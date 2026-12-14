@@ -255,3 +255,37 @@ def test_real_seed_package_ignores_bare_stoplisted_term():
     matches = matcher.match("This layer is nice.")
 
     assert all(m.term != "layer" for m in matches)
+
+
+def test_accent_off_ignores_phonetic_spellings():
+    package = make_package([make_term(canonical_en="school", priority=1)])
+    matcher = Matcher(package)
+
+    assert matcher.match("The eschool is open.") == []
+
+
+def test_general_accent_matches_epenthetic_spelling():
+    package = make_package([make_term(canonical_en="school", priority=1)])
+    matcher = Matcher(package, MatcherConfig(accent_profile="pt-br-general"))
+
+    matches = matcher.match("The eschool is open.")
+
+    assert [m.term for m in matches] == ["school"]
+    assert matches[0].surface == "eschool"
+
+
+def test_northeast_accent_matches_th_stopping():
+    package = make_package([make_term(canonical_en="think", priority=1)])
+    matcher = Matcher(package, MatcherConfig(accent_profile="pt-br-northeast"))
+
+    matches = matcher.match("I tink it works.")
+
+    assert [m.term for m in matches] == ["think"]
+    assert matches[0].surface == "tink"
+
+
+def test_invalid_accent_profile_raises():
+    import pytest
+
+    with pytest.raises(ValueError):
+        MatcherConfig(accent_profile="nope")

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from sopro.core.audio.contracts import SOURCE_SYSTEM, source_label
 from sopro.core.audio.status import CaptureStatus, MicState
-from sopro.platform.popup.theme import DARK, indicator_colors
+from sopro.platform.popup.theme import DARK, ICON_INNER_COLOR, indicator_colors
 
 STATE_COLORS = indicator_colors(DARK)
 
@@ -55,7 +55,7 @@ def state_icon(state: TrayState) -> QIcon:
     painter.setBrush(color)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.drawEllipse(4, 4, 24, 24)
-    painter.setBrush(QColor("#FFFFFF"))
+    painter.setBrush(QColor(ICON_INNER_COLOR))
     painter.drawEllipse(12, 12, 8, 8)
     painter.end()
     return QIcon(pixmap)

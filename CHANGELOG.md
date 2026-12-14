@@ -5,6 +5,37 @@ Todas as mudanças relevantes deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto
 adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Added
+- **Fonética pt-BR→EN (0.2.0)**: perfil de sotaque (`off`, `pt-br-general`,
+  `pt-br-northeast`) que adiciona variantes conservadoras ao matcher (epêntese `eschool`,
+  queda de `-ing`, `-ed`→`-edi`; `th`→`t/d` no nordestino) e ao `vocabulary_hint`, sem
+  alterar o comportamento padrão (`off`).
+- **Localização opt-in (LGPD)**: `core/location.py` mapeia coordenadas para a macro-região
+  brasileira por bounding boxes offline e sugere o perfil; `platform/location/` consulta a
+  Windows Geolocation via extra opcional `geo` (`winsdk`), com fallback para o locale. Apenas
+  a região é persistida (`location_region`); latitude/longitude nunca são gravadas.
+- **Página “Fonética” no hub** e consentimento no assistente de primeira execução, com
+  “Detectar novamente”; aplicar um perfil reconstrói o pipeline. Novos campos de `Settings`:
+  `accent_profile`, `accent_source`, `location_opt_in` e `location_region`.
+
+## [0.1.3] - 2026-12-13
+
+### Changed
+- **Roteamento formal de fontes (A8.3)**: `CaptureRouter` e `SourceArbiter` foram extraídos de
+  `RealtimePipeline` para `sopro/app/routing.py`, isolando segmentação por fonte, fonte ativa,
+  nível/saúde, hotword só no microfone e arbitragem de 500 ms. Comportamento e API pública
+  preservados; novos testes em `tests/test_app_routing.py`.
+- **Tokens de cor da captura (A5.3)**: cores fixas de fonte (sistema/microfone), standby, texto
+  do badge e miolo do ícone da bandeja foram centralizadas em `theme.py`; valores visuais
+  mantidos.
+
+### Fixed
+- **Efeitos sonoros**: `winsound` é pré-importado na thread principal ao iniciar o worker de
+  som, evitando importar um módulo de extensão na thread de trabalho durante o GC (risco de
+  corrupção de heap no Windows/PySide6).
+
 ## [0.1.2] - 2026-12-12
 
 ### Fixed
@@ -15,6 +46,32 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   app; `start()` converte `ValueError` residual em `AudioUnavailable`.
 - **Contrato protegido**: testes cobrem loopback fantasma, dispositivo ilegível, fallback de
   loopback padrão e `DeviceInfo(default_sample_rate=0)`.
+- **Som do pop-up inaudível**: `sound.py` não combina mais `SND_MEMORY` com `SND_ASYNC`;
+  a reprodução ocorre em worker serializado `sopro-sound`, sem bloquear a UI.
+- **Bolha com cliques/estalos**: envelope com fade-in/out e limpeza das bordas.
+- **Fonte do cartão**: `OverlayController.update_settings` preserva o callback de som
+  injetado, e o chip de fonte usa a etiqueta `mic`/`system` correta.
+- **Contexto misturado**: desambiguação agora mantém janela por fonte.
+- **Ícone no executável/instalador**: `sopro.spec` agora embute a pasta de assets e define
+  `icon=` no `EXE`; `installer.iss` usa `SetupIconFile`. Antes o build congelado não continha
+  `sopro.ico` e o ícone da janela caía no disco de estado.
+- Hotword não dispara com modelos genéricos: o backend OpenWakeWord foi removido e o
+  `stt_short` só aceita a frase fixa `sopro`.
+- **Hotword mais robusto**: a frase configurada vai como `vocabulary_hint`, o trecho recebe
+  100 ms de silêncio nas bordas e o casamento ignora espaços. Sem isso, “sopro” virava
+  “Seprow”/“Soapro”/“So pro” em vozes sintéticas e o gatilho não disparava.
+- **Hotword não ouve os próprios sons**: antes de tocar qualquer efeito, o detector descarta
+  o áudio por 2 s. Sem isso, o bipe de pausa era capturado pelo loopback, transcrito como
+  “sopro” e retomava o app logo em seguida.
+- **Hotword com VAD por fonte**: sistema e microfone têm segmentadores independentes; ruído
+  contínuo em uma fonte não impede a detecção na outra (antes os quadros intercalados
+  mantinham o VAD em segmentos máximos e a frase se perdia).
+- Seleção de trilhas persiste “somente base”, “todas” e seleção explícita sem ambiguidade.
+- Build local agora recompila o instalador Inno Setup e inclui zip + Setup no
+  `SHA256SUMS.txt`; o Setup antigo é removido antes da compilação, evitando artefato
+  obsoleto/corrompido. O script detecta o `ISCC.exe` fora do `PATH`.
+- `SHA256SUMS.txt` passa a ser gravado com quebras de linha LF, para `sha256sum -c`
+  funcionar também no Git Bash/Windows.
 
 ### Added
 - **`build-info.json`** nos assets, com versão, commit, estado dirty, data UTC, Python,
@@ -23,16 +80,6 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **Versionamento por build**: instalador e portátil passam a usar
   `Sopro-<versão>-windows-x64-{setup.exe,portable.zip}`; release draft com pré-release em
   `0.x`.
-
-### Changed
-- **Fonte única da versão**: `src/sopro/__init__.py` (`0.1.2`) é lida pelo
-  `pyproject.toml` via `dynamic = ["version"]`, pelo build, pelo instalador e pelo workflow.
-- Documentação de release/versionamento atualizada (`docs/09`, `docs/10`, README e
-  CHANGELOG); `1.0.0` permanece reservada para a primeira versão estável.
-
-## [Unreleased]
-
-### Added
 - **Microfone por voz e hotword fixa (A8.2/A8.3)**: `sopro` é a única palavra de ativação,
   imutável na UI/configuração. Com a hotword ligada, o microfone abre em standby (mesmo fora
   de `audio_sources`) e passa a `ACTIVE` ao ouvir a palavra, voltando após 30 s de silêncio
@@ -81,6 +128,10 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   sensibilidade do ruído de Laplace/LDP.
 
 ### Changed
+- **Fonte única da versão**: `src/sopro/__init__.py` (`0.1.2`) é lida pelo
+  `pyproject.toml` via `dynamic = ["version"]`, pelo build, pelo instalador e pelo workflow.
+- Documentação de release/versionamento atualizada (`docs/09`, `docs/10`, README e
+  CHANGELOG); `1.0.0` permanece reservada para a primeira versão estável.
 - **Hotword**: o campo de frase saiu da UI; valores antigos são normalizados para `sopro`.
   O hotword ativa o microfone, em vez de pausar/retomar o app.
 - **Bolha do pop-up** refeita com glide, fade e 180 ms; sons de hotword com timbres distintos.
@@ -94,34 +145,6 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **README consolidado**: o README da raiz passa a ser o único do projeto e incorpora o mapa de
   fluxos (`docs/roadmap/`), o índice do anteprojeto, a descrição do pacote de domínio e as
   trilhas. Os READMEs de subpastas foram removidos.
-
-### Fixed
-- **Som do pop-up inaudível**: `sound.py` não combina mais `SND_MEMORY` com `SND_ASYNC`;
-  a reprodução ocorre em worker serializado `sopro-sound`, sem bloquear a UI.
-- **Bolha com cliques/estalos**: envelope com fade-in/out e limpeza das bordas.
-- **Fonte do cartão**: `OverlayController.update_settings` preserva o callback de som
-  injetado, e o chip de fonte usa a etiqueta `mic`/`system` correta.
-- **Contexto misturado**: desambiguação agora mantém janela por fonte.
-- **Ícone no executável/instalador**: `sopro.spec` agora embute a pasta de assets e define
-  `icon=` no `EXE`; `installer.iss` usa `SetupIconFile`. Antes o build congelado não continha
-  `sopro.ico` e o ícone da janela caía no disco de estado.
-- Hotword não dispara com modelos genéricos: o backend OpenWakeWord foi removido e o
-  `stt_short` só aceita a frase fixa `sopro`.
-- **Hotword mais robusto**: a frase configurada vai como `vocabulary_hint`, o trecho recebe
-  100 ms de silêncio nas bordas e o casamento ignora espaços. Sem isso, “sopro” virava
-  “Seprow”/“Soapro”/“So pro” em vozes sintéticas e o gatilho não disparava.
-- **Hotword não ouve os próprios sons**: antes de tocar qualquer efeito, o detector descarta
-  o áudio por 2 s. Sem isso, o bipe de pausa era capturado pelo loopback, transcrito como
-  “sopro” e retomava o app logo em seguida.
-- **Hotword com VAD por fonte**: sistema e microfone têm segmentadores independentes; ruído
-  contínuo em uma fonte não impede a detecção na outra (antes os quadros intercalados
-  mantinham o VAD em segmentos máximos e a frase se perdia).
-- Seleção de trilhas persiste “somente base”, “todas” e seleção explícita sem ambiguidade.
-- Build local agora recompila o instalador Inno Setup e inclui zip + Setup no
-  `SHA256SUMS.txt`; o Setup antigo é removido antes da compilação, evitando artefato
-  obsoleto/corrompido. O script detecta o `ISCC.exe` fora do `PATH`.
-- `SHA256SUMS.txt` passa a ser gravado com quebras de linha LF, para `sha256sum -c`
-  funcionar também no Git Bash/Windows.
 
 ## [0.1.1] - 2026-10-24
 

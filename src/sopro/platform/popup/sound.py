@@ -98,6 +98,14 @@ def _ensure_worker() -> None:
     with _worker_lock:
         if _worker is not None and _worker.is_alive():
             return
+        # Pré-importa ``winsound`` na thread principal: importar um módulo de
+        # extensão dentro da thread de trabalho enquanto o GC roda pode corromper
+        # o heap no Windows/PySide6. Depois disso o ``import`` no worker vira um
+        # acesso ao cache de ``sys.modules``.
+        try:
+            import winsound  # noqa: F401
+        except Exception:  # noqa: BLE001 - recurso opcional
+            pass
         _worker = threading.Thread(
             target=_worker_loop, name="sopro-sound", daemon=True
         )

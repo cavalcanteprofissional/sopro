@@ -115,6 +115,26 @@ backup de 30 dias restaurável; nenhum token ou áudio em logs/SQLite/R2.
 O recorte operacional, critérios de aceite e riscos estão em
 [TODO.md](../TODO.md#fase-7--conta-dados-em-nuvem-e-backup-planejada).
 
+## Incremento 0.2.0 — Fonética pt-BR→EN por localização (implementado; release pendente)
+
+Objetivo: melhorar o reconhecimento de inglês técnico falado por brasileiros por um **perfil de
+sotaque** que ajusta viés de vocabulário e variantes fonéticas, sem gravar áudio nem
+coordenadas. Implementado como incremento **MINOR** após o fechamento `0.1.3`.
+
+1. **Perfis:** `off`, `pt-br-general`, `pt-br-northeast`; `accent_source` `auto`/`manual`.
+2. **Localização opt-in:** Windows Geolocation (WinRT/`winsdk`, extra `geo`) + fallback de
+   locale; mapeamento região→perfil **offline** e persistência apenas da região grosseira.
+3. **Núcleo:** `core/location.py` (região→perfil) e `core/text/phonetics.py` (variantes
+   conservadoras de epêntese/`th`/`-ed`), índice fonético no matcher e `vocabulary_hint` regional.
+4. **UI:** página **“Fonética”** no hub, consentimento no assistente de primeira execução e
+   botão “Detectar novamente”; aplicar o perfil reconstrói o pipeline.
+5. **Privacidade:** recusar/remover a permissão limpa a região e volta a `off`/manual; nunca
+   latitude/longitude/endereço em disco ou em log.
+
+**DoD:** região e perfil persistidos e aplicados; variantes casam em transcrições acentuadas
+anotadas sem aumentar falsos positivos; fallback sem `winsdk`; testes de região, provider,
+matcher, hint e UI; docs/CHANGELOG atualizados.
+
 ## Métricas de acompanhamento
 
 | Métrica | Como medir | Meta inicial |
