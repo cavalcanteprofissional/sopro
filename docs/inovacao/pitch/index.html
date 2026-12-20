@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sopro · Pitch</title>
+<meta name="claude:search" content="Apresentação de pitch comercial do Sopro, app desktop para Windows que mostra tradução e definição de termos técnicos em inglês no momento em que são falados. Sete slides navegáveis por teclado, toque ou botões, no roteiro do Trendslattor: tendência, oportunidade, ideia com demonstração animada, diferenciais, produto e teste, e pedido. Visual azul-marinho e violeta, com modo claro e escuro. Também conhecido como deck de startup.">
+<style>
+:root{--bg:#f5f6ff;--card:#fff;--ink:#14163a;--mut:#5a5e86;--acc:#5b5bd6;--acc2:#0891b2;--line:#d6d9f2;--glow:rgba(91,91,214,.16);--glow2:rgba(8,145,178,.12);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1030;--card:#171a45;--ink:#f1f2ff;--mut:#aab0dd;--acc:#a78bfa;--acc2:#22d3ee;--line:#2c3168;--glow:rgba(167,139,250,.24);--glow2:rgba(34,211,238,.14)}}
+:root[data-theme="dark"]{--bg:#0e1030;--card:#171a45;--ink:#f1f2ff;--mut:#aab0dd;--acc:#a78bfa;--acc2:#22d3ee;--line:#2c3168;--glow:rgba(167,139,250,.24);--glow2:rgba(34,211,238,.14)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#deck{position:relative;height:100%;overflow:hidden}
+#pg{position:absolute;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s;z-index:5}
+.s{position:absolute;inset:0;padding:clamp(28px,5vw,64px) clamp(20px,6vw,88px) 84px;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2vh,20px);opacity:0;visibility:hidden;transform:translateX(50px);transition:opacity .5s,transform .5s,visibility .5s;overflow-y:auto;background:radial-gradient(900px 500px at 88% -10%,var(--glow),transparent 60%),radial-gradient(700px 420px at -10% 110%,var(--glow2),transparent 60%),var(--bg)}
+.s.on{opacity:1;visibility:visible;transform:none}
+.s.prev{transform:translateX(-50px)}
+.s.on .r{animation:up .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0)*100ms)}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+h1{font-size:clamp(2.4rem,8vw,5.6rem);line-height:1;margin:0;letter-spacing:-.03em}
+h2{font-size:clamp(1.6rem,4.2vw,3rem);line-height:1.1;margin:0;letter-spacing:-.02em}
+h3{margin:0 0 6px;font-size:1.05rem}
+p{margin:0;line-height:1.5;color:var(--mut);font-size:clamp(.95rem,1.6vw,1.2rem)}
+.g{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.k{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.card{flex:1 1 220px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px var(--glow)}
+.card.hi{border-color:var(--acc);box-shadow:0 10px 40px var(--glow)}
+.card p{font-size:.95rem}
+.n{display:block;font-size:clamp(2.4rem,6vw,4rem);font-weight:800;line-height:1;margin-bottom:8px;color:var(--acc)}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-size:.85rem;color:var(--mut)}
+ul{margin:0;padding-left:1.1em;color:var(--mut);line-height:1.55;font-size:.95rem}
+li{margin:3px 0}
+li b,.card b{color:var(--ink)}
+.bars{display:flex;gap:7px;align-items:center;height:70px;margin-bottom:6px}
+.bars i{display:block;width:9px;border-radius:9px;background:linear-gradient(var(--acc),var(--acc2));height:100%;animation:wv 1.1s ease-in-out infinite;transform-origin:center}
+.bars i:nth-child(2){animation-delay:.15s}.bars i:nth-child(3){animation-delay:.3s}.bars i:nth-child(4){animation-delay:.45s}.bars i:nth-child(5){animation-delay:.6s}.bars i:nth-child(6){animation-delay:.2s}.bars i:nth-child(7){animation-delay:.5s}
+@keyframes wv{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.stage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;min-height:230px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(.9rem,1.8vw,1.15rem);line-height:1.7;color:var(--mut)}
+mark{background:var(--glow);color:var(--ink);border-radius:6px;padding:1px 5px;font-weight:700}
+#card{position:absolute;right:16px;bottom:16px;width:min(300px,86%);background:var(--bg);border:1px solid var(--acc);border-left:5px solid var(--acc2);border-radius:14px;padding:14px 16px;font-family:system-ui,sans-serif;box-shadow:0 18px 44px var(--glow);opacity:0;transform:translateY(16px) scale(.96);transition:.45s cubic-bezier(.2,.8,.2,1)}
+#card.show{opacity:1;transform:none}
+#card b{display:block;font-size:1.1rem;color:var(--ink)}#card em{color:var(--acc);font-style:normal;font-weight:700}#card span{display:block;font-size:.85rem;color:var(--mut);line-height:1.4;margin-top:4px}
+.steps{display:grid;gap:10px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step i{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:.9rem}
+.step p{font-size:.95rem}.step b{color:var(--ink)}
+.pipe{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.st{padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:.9rem;opacity:.35}
+.s.on .st{animation:lit .6s both;animation-delay:calc(var(--k)*260ms)}
+@keyframes lit{to{opacity:1;border-color:var(--acc);box-shadow:0 6px 22px var(--glow)}}
+.ar{color:var(--acc);font-weight:700}
+.rd{display:flex;gap:10px;flex-wrap:wrap}
+.rd div{flex:1 1 160px;border-top:3px solid var(--line);padding-top:8px;font-size:.88rem;color:var(--mut)}
+.rd div.on2{border-color:var(--acc2)}.rd b{display:block;color:var(--ink)}
+a{color:var(--acc);font-weight:700}
+nav{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px clamp(14px,4vw,40px);z-index:6}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;min-width:42px;height:42px;font-size:1rem;cursor:pointer;transition:transform .2s}
+nav button:hover{transform:scale(1.08);border-color:var(--acc)}
+#dots{display:flex;gap:8px}
+.dot{min-width:0!important;width:11px!important;height:11px!important;padding:0;border-radius:50%!important}
+.dot.a{background:var(--acc)!important;border-color:var(--acc)!important;width:30px!important;border-radius:99px!important}
+#ct{font-size:.85rem;color:var(--mut);min-width:48px;text-align:center}
+.ctl{display:flex;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.st{opacity:1}}
+.q{border-left:5px solid var(--acc);background:var(--card);border-radius:14px;padding:16px 20px;font-size:clamp(1rem,2vw,1.35rem);line-height:1.45;font-weight:600}.fd{min-width:130px}.fd p{font-size:.88rem}
+</style>
+</head>
+<body>
+<div id="deck">
+<div id="pg"></div>
+
+<section class="s on" id="s1">
+  <div class="r" style="--d:0"><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <h1 class="r" style="--d:1"><span class="g">Sopro</span></h1>
+  <h2 class="r" style="--d:2">Termos técnicos explicados<br>no momento em que são falados.</h2>
+  <p class="r" style="--d:3">O companheiro discreto, local e privado para quem estuda e trabalha em inglês.</p>
+  <div class="row r" style="--d:4"><span class="chip">Windows</span><span class="chip">100% local por padrão</span><span class="chip">Open source · MIT</span><span class="chip">CognitAI · PPI TIC Softex</span></div>
+</section>
+
+<section class="s" id="s2">
+  <span class="k r" style="--d:0">Tendência · o que está mudando</span>
+  <h2 class="r" style="--d:1">Traduzir a fala virou recurso nativo. <span class="g">Explicar o termo, ainda não.</span></h2>
+  <div class="row">
+    <div class="card r" style="--d:2"><b class="n" data-to="63" data-suf=" idiomas">0</b><p><b>Google Meet</b> traduz a fala em tempo real; o Gemini 4 Live Translate (03/12/2026) começa a traduzir em menos de 2 s.</p></div>
+    <div class="card r" style="--d:3"><b class="n">No aparelho</b><p><b>Apple Live Translation</b> nos AirPods traduz conversas sem enviar dados a servidores; português do Brasil no lançamento (set/2025).</p></div>
+    <div class="card r" style="--d:4"><b class="n" data-to="78" data-suf="%">0</b><p><b>dos profissionais brasileiros</b> querem trabalhar para o exterior (Futuros Possíveis, via Exame, jun/2026).</p></div>
+  </div>
+  <p class="r" style="--d:5">Tendência, não onda: são sinais de vários players ao longo de mais de um ano. O que entregam é a fala traduzida, não a explicação de cada termo técnico.</p>
+</section>
+
+<section class="s" id="s3">
+  <span class="k r" style="--d:0">Oportunidade · a dor validada</span>
+  <h2 class="r" style="--d:1">Você perdeu o fio. <span class="g">De novo.</span></h2>
+  <div class="row">
+    <div class="card r" style="--d:2"><b class="n" data-to="6.4" data-dec="1" data-suf="%">0</b><p><b>dos profissionais testados</b> têm inglês avançado; 45,6% estão no nível iniciante.</p></div>
+    <div class="card r" style="--d:3"><b class="n" data-to="70" data-suf="%">0</b><p><b>dos profissionais de TI ouvidos</b> têm dificuldade com cursos e documentação por causa do inglês.</p></div>
+    <div class="card r" style="--d:4"><b class="n" data-to="4" data-pre="~" data-suf=" h">0</b><p><b>por semana</b> perdidas só para se reorientar depois de trocar de contexto.</p></div>
+  </div>
+  <div class="q r" style="--d:5">Como podemos mostrar a definição certa de cada termo técnico no instante em que é falado, sem pausar para pesquisar e sem enviar áudio para fora do computador?</div>
+</section>
+
+<section class="s" id="s4">
+  <span class="k r" style="--d:0">A ideia · o Sopro que desbota</span>
+  <h2 class="r" style="--d:1">Um sopro de contexto, <span class="g">que some quando você aprende.</span></h2>
+  <div class="r" style="--d:2">
+    <div class="stage"><span id="t1"></span><mark id="t2"></mark><span id="t3"></span>
+      <div id="card"><b>fairness · <em>equidade</em></b><span>Em IA: tratamento justo entre grupos, sem viés sistemático nos resultados do modelo.</span></div>
+    </div>
+    <p style="font-size:.8rem;margin-top:6px">Exemplo ilustrativo. Um cartão por termo, não legenda corrida.</p>
+  </div>
+  <div class="row r" style="--d:3">
+    <div class="card fd" style="opacity:1"><h3>1ª vez</h3><p>termo, tradução e definição</p></div>
+    <div class="card fd" style="opacity:.7"><h3>2ª e 3ª vez</h3><p>termo e tradução</p></div>
+    <div class="card fd" style="opacity:.4"><h3>Depois</h3><p>só um indicador mínimo</p></div>
+    <div class="card hi fd"><h3>Replay</h3><p>um atalho reexibe os últimos termos</p></div>
+  </div>
+</section>
+
+<section class="s" id="s5">
+  <span class="k r" style="--d:0">Por que o Sopro</span>
+  <h2 class="r" style="--d:1">Não é um dicionário. <span class="g">É um HUD de comunicação.</span></h2>
+  <div class="row" style="align-items:stretch">
+    <div class="card r" style="--d:2"><h3>O que existe hoje</h3><ul><li><b>Google Meet e Apple:</b> tradução da fala dentro dos seus ecossistemas.</li><li><b>DeepL Voice:</b> B2B, licenças corporativas, nuvem.</li><li><b>Felo Subtitles:</b> assinatura SaaS, legendas e resumos na nuvem.</li><li><b>Voxwire:</b> local e open source, com UX mais técnica.</li></ul></div>
+    <div class="card hi r" style="--d:3"><h3>O que o Sopro entrega</h3><ul><li><b>Cartão por termo</b>, com definição na acepção da área.</li><li><b>Em qualquer fonte de áudio:</b> aula, vídeo, Teams, Zoom ou Meet.</li><li><b>Local primeiro:</b> áudio não gravado nem enviado.</li><li><b>Só free tier</b> e open source (MIT).</li></ul></div>
+  </div>
+  <p class="r" style="--d:4">As plataformas traduzem a frase. O Sopro explica o termo, onde o usuário já está.</p>
+</section>
+
+<section class="s" id="s6">
+  <span class="k r" style="--d:0">Produto e teste</span>
+  <h2 class="r" style="--d:1">Já funciona. <span class="g">Agora vamos provar.</span></h2>
+  <div class="pipe">
+    <span class="st" style="--k:0">Áudio</span><span class="ar">→</span><span class="st" style="--k:1">VAD</span><span class="ar">→</span><span class="st" style="--k:2">Whisper local</span><span class="ar">→</span><span class="st" style="--k:3">Glossário</span><span class="ar">→</span><span class="st" style="--k:4">Sentido (RAG)</span><span class="ar">→</span><span class="st" style="--k:5">Pop-up</span>
+  </div>
+  <div class="row" style="align-items:stretch">
+    <div class="card r" style="--d:3"><b class="n" data-to="487">0</b><p>testes automatizados e fases 0 a 4 concluídas, com instalador Windows e modo demonstração.</p></div>
+    <div class="card hi r" style="--d:4;flex:2 1 320px"><h3>Cartão de teste</h3><p><b>Acreditamos que</b> o cartão que desbota reduz a quebra de foco sem prejudicar a compreensão.<br><b>Vamos</b> comparar cartão fixo e cartão que desbota com 5 a 8 usuários, no modo demonstração.<br><b>Estamos certos se</b> a nota de quebra de foco cair 1 ponto e 80% acertarem os termos.</p></div>
+  </div>
+</section>
+
+<section class="s" id="s7">
+  <span class="k r" style="--d:0">O pedido</span>
+  <h1 class="r" style="--d:1">Menos pausas.<br><span class="g">Mais compreensão.</span></h1>
+  <div class="row" style="align-items:stretch">
+    <div class="card r" style="--d:2"><h3>Precisamos de</h3><ul><li>Clientes-piloto: um professor e um time global</li><li>Revisores de glossário por área</li><li>Apoio de UX e para assinar o instalador</li></ul></div>
+    <div class="card r" style="--d:3"><h3>Próximos 90 dias</h3><ul><li><b>30:</b> entrevistas, questionário e medição de latência</li><li><b>60:</b> teste com usuários e primeira release</li><li><b>90:</b> piloto e caminho de negócio</li></ul></div>
+  </div>
+  <div class="row r" style="--d:4"><span class="chip">Maria Leticia de Oliveira Cardoso</span><span class="chip">Lucas Cavalcante dos Santos</span><span class="chip">Tony Esaú de Oliveira</span></div>
+  <p class="r" style="--d:5">Código aberto: <a href="https://github.com/cavalcanteprofissional/sopro" target="_blank" rel="noopener">github.com/cavalcanteprofissional/sopro</a></p>
+</section>
+
+<nav>
+  <button id="pv" aria-label="Slide anterior">←</button>
+  <div class="ctl"><div id="dots"></div><span id="ct"></span></div>
+  <div class="ctl"><button id="th" aria-label="Alternar tema">◐</button><button id="nx" aria-label="Próximo slide">→</button></div>
+</nav>
+</div>
+<script>
+const S=[...document.querySelectorAll('.s')],dots=document.getElementById('dots'),pg=document.getElementById('pg'),ct=document.getElementById('ct');
+let i=0,tok=0;
+const $=q=>document.querySelector(q),sl=ms=>new Promise(r=>setTimeout(r,ms));
+S.forEach((_,k)=>{const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label','Slide '+(k+1));b.onclick=()=>go(k);dots.appendChild(b)});
+function counters(){document.querySelectorAll('.s.on .n[data-to]').forEach(e=>{const to=+e.dataset.to,d=+(e.dataset.dec||0),pre=e.dataset.pre||'',suf=e.dataset.suf||'',t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/1400),v=to*(1-Math.pow(1-p,3));e.textContent=pre+v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+suf;if(p<1)requestAnimationFrame(f)})(t0)})}
+async function typ(el,txt,t){for(const ch of txt){if(t!==tok)return false;el.textContent+=ch;await sl(30)}return true}
+async function demo(t){const a=$('#t1'),m=$('#t2'),b=$('#t3'),c=$('#card');while(t===tok){a.textContent=m.textContent=b.textContent='';c.classList.remove('show');if(!await typ(a,'…before deployment, we should check the model’s ',t))return;if(!await typ(m,'fairness',t))return;await sl(250);c.classList.add('show');if(!await typ(b,' across different groups.',t))return;await sl(4200);c.classList.remove('show');await sl(800)}}
+function go(n){n=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===n);s.classList.toggle('prev',k<n)});[...dots.children].forEach((d,k)=>d.classList.toggle('a',k===n));pg.style.width=((n+1)/S.length*100)+'%';ct.textContent=(n+1)+' / '+S.length;S[n].scrollTop=0;i=n;tok++;counters();if(n===3)demo(tok)}
+$('#nx').onclick=()=>go(i+1);$('#pv').onclick=()=>go(i-1);
+$('#th').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme==='dark'||(r.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=dark?'light':'dark'};
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){go(i-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);else if(e.key==='f'&&document.fullscreenEnabled){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>60)go(i+(d<0?1:-1));x0=null},{passive:true});
+go(0);
+</script>
+</body>
+</html>
