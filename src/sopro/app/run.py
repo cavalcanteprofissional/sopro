@@ -542,6 +542,24 @@ def _run(args, home, repo, settings, domains_root, instance=None) -> int:
 
     overlay = OverlayController(settings)
     tray = TrayIcon()
+    activation = None
+    activation_state: dict[str, object] = {"pending": False, "open": None}
+    if instance is not None:
+        from sopro.app.single_instance import ActivationServer
+
+        def _on_activate() -> None:
+            open_fn = activation_state["open"]
+            if open_fn is None:
+                activation_state["pending"] = True
+            else:
+                open_fn("Status")
+
+        activation = ActivationServer(instance.name)
+        activation.activated.connect(_on_activate)
+        if not activation.start():
+            log.warning("canal de ativação indisponível; instância única só por trava")
+            activation = None
+
     secret_store = _build_secret_store()
     state = {
         "paused": False,
@@ -1202,14 +1220,9 @@ def _run(args, home, repo, settings, domains_root, instance=None) -> int:
     def open_hub(page: str) -> None:
         ensure_hub().show_page(page)
 
-    activation = None
-    if instance is not None:
-        from sopro.app.single_instance import ActivationServer
-
-        activation = ActivationServer(instance.name)
-        activation.activated.connect(lambda: open_hub("Status"))
-        if not activation.start():
-            log.warning("canal de ativação indisponível; instância única só por trava")
+    activation_state["open"] = open_hub
+    if activation is not None and activation_state.pop("pending", False):
+        open_hub("Status")
 
     tray.show_requested.connect(lambda: open_hub("Status"))
     tray.toggle_requested.connect(on_toggle)

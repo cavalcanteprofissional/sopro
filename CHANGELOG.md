@@ -20,6 +20,14 @@ adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   “Detectar novamente”; aplicar um perfil reconstrói o pipeline. Novos campos de `Settings`:
   `accent_profile`, `accent_source`, `location_opt_in` e `location_region`.
 
+### Fixed
+- **Instância única não duplica mais**: no Windows a trava usa mutex nomeado de sessão
+  (`Local\...`), liberado pelo SO em crash/kill e sem expirar por tempo (o `QLockFile` padrão
+  podia ficar obsoleto após ~30 s e permitir 2ª instância). Fora do Windows, `QLockFile`
+  fica sem tempo de obsolescência e só recupera lock órfão de mesmo host com PID morto.
+  O canal de ativação (`QLocalServer`) sobe mais cedo para a 2ª instância trazer o hub
+  existente à frente; `--demo` mantém trava separada.
+
 ## [0.1.3] - 2026-12-13
 
 ### Changed

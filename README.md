@@ -7,10 +7,10 @@
 **Um companheiro discreto que explica termos técnicos em inglês no exato momento em que eles são falados.**
 
 [![Status](https://img.shields.io/badge/status-prot%C3%B3tipo%20funcional-blueviolet)](#roadmap-em-5-fases)
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.2-blue)](CHANGELOG.md)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.3-blue)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#instalação-windows)
-[![Testes](https://img.shields.io/badge/testes-487%20passando-success)](tests)
+[![Testes](https://img.shields.io/badge/testes-542%20passando-success)](tests)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 [Visão geral](#-por-que-o-sopro) ·
@@ -38,8 +38,9 @@ interromper a aula e sem roubar o foco da janela.
 > (captura → VAD → transcrição → matcher → pop-up → histórico) roda de ponta a ponta, com
 > instalador Windows, assistente de primeira execução, logs sem conteúdo de fala e gestão de
 > glossários. A **Fase 5** (escala e portabilidade) está em andamento; a **Fase 6** (curadoria
-> assistida) e a **Fase 7** (conta, dados em nuvem e backup) estão planejadas. **487 testes
-> automatizados** passando.
+> assistida) e a **Fase 7** (conta, dados em nuvem e backup) estão planejadas. **542 testes
+> automatizados** passando. A fonética pt-BR→EN (`0.2.0`) está implementada, com release
+> pendente.
 
 ## ✨ Por que o Sopro
 
@@ -197,7 +198,9 @@ em [`docs/roadmap/`](docs/roadmap/) — em especial
   pop-up — e um segundo atalho global para abrir o histórico diretamente.
 - **Demonstração embutida** com termos reais do glossário ativo, sem áudio nem download de
   modelo.
-- **Instância única** — reabrir o app traz o hub existente para frente em vez de duplicá-lo.
+- **Instância única** — trava por mutex nomeado no Windows (sem expiração e liberada pelo SO
+  em crash), com recuperação conservadora de lock órfão em outros sistemas; reabrir o app
+  traz o hub existente para frente em vez de duplicá-lo.
 
 ## 🧰 Stack
 
@@ -354,7 +357,7 @@ O Sopro segue [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAJOR
 
 O histórico completo e as notas de retomada ficam no [CHANGELOG.md](CHANGELOG.md), organizado
 no formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual é
-**`0.1.2`**, lida de `src/sopro/__init__.py`; o `pyproject.toml` usa `dynamic = ["version"]`
+**`0.1.3`**, lida de `src/sopro/__init__.py`; o `pyproject.toml` usa `dynamic = ["version"]`
 para não duplicar o número. Cada release publicada usa uma tag `vX.Y.Z` em
 [Releases](../../releases), com instalador, zip portátil, `build-info.json` e
 `SHA256SUMS.txt`. Releases `0.x` são **pré-release**; a `1.0.0` fica reservada para a

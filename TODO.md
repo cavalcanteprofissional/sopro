@@ -42,6 +42,15 @@ artefatos `0.1.3` (portátil + Setup + hashes) gerados e smoke do exe congelado 
 `vocabulary_hint` regional, `platform/location/` (winsdk opcional), página **"Fonética"** no
 hub e consentimento no assistente. Versionamento/rebuild da `0.2.0` ainda pendentes.
 
+**Atualização (2026-12-23, instância única):** corrigida a abertura em duplicidade ocasional.
+No Windows a trava passa a ser mutex nomeado de sessão (`Local\...`, sem expiração por tempo
+e liberado pelo SO em crash/kill); no fallback `QLockFile`, desativou-se a obsolescência de
+30 s e adicionou-se recuperação conservadora de lock órfão (mesmo host, PID morto). O canal
+de ativação (`ActivationServer`) sobe logo após a bandeja, com fila de ativação pendente,
+para a 2ª execução trazer o hub à frente mesmo durante o startup. Gate: **542 testes**,
+`compileall` OK e validador com 0 erros/1 aviso (seed sem termos revisados). README e
+CHANGELOG atualizados; versionamento/rebuild da `0.2.0` seguem pendentes.
+
 **Atualização (2026-12-13, pendência registrada):** no mixer de áudio do Windows (bandeja/
 "Aplicativos"), a sessão pode aparecer como **"Python"** quando executado via `python.exe`
 (host). Não há integração com `IAudioSessionControl`/`SetDisplayName` no código atual

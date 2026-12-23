@@ -8,6 +8,7 @@ from sopro.app.single_instance import (  # noqa: E402
     SHOW_MESSAGE,
     ActivationServer,
     InstanceLock,
+    _QtFileLock,
     instance_key,
     lock_path,
 )
@@ -63,3 +64,50 @@ def test_activation_server_receives_message(tmp_path):
 
     assert received == [True]
     server.stop()
+
+
+def test_release_is_idempotent(tmp_path):
+    lock = InstanceLock(tmp_path)
+    assert lock.acquire() is True
+    lock.release()
+    lock.release()
+
+    second = InstanceLock(tmp_path)
+    assert second.acquire() is True
+    second.release()
+
+
+def test_qt_file_lock_recovers_dead_pid(monkeypatch, tmp_path):
+    lock = _QtFileLock(lock_path(tmp_path))
+    monkeypatch.setattr("sopro.app.single_instance.socket.gethostname", lambda: "my-host")
+    monkeypatch.setattr("sopro.app.single_instance._pid_alive", lambda _pid: False)
+    monkeypatch.setattr(lock._lock, "tryLock", lambda _timeout=0: False)
+    monkeypatch.setattr(lock._lock, "getLockInfo", lambda: (999999, "my-host", "sopro"))
+    removed = {"value": False}
+
+    def _remove():
+        removed["value"] = True
+        return True
+
+    monkeypatch.setattr(lock._lock, "removeStaleLockFile", _remove)
+    calls = {"n": 0}
+
+    def _try(_timeout=0):
+        calls["n"] += 1
+        return calls["n"] > 1
+
+    monkeypatch.setattr(lock._lock, "tryLock", _try)
+
+    assert lock.acquire() is True
+    assert removed["value"] is True
+
+
+def test_qt_file_lock_keeps_live_pid(monkeypatch, tmp_path):
+    lock = _QtFileLock(lock_path(tmp_path))
+    monkeypatch.setattr("sopro.app.single_instance.socket.gethostname", lambda: "my-host")
+    monkeypatch.setattr("sopro.app.single_instance._pid_alive", lambda pid: pid == 4242)
+    monkeypatch.setattr(lock._lock, "tryLock", lambda _timeout=0: False)
+    monkeypatch.setattr(lock._lock, "getLockInfo", lambda: (4242, "my-host", "sopro"))
+    monkeypatch.setattr(lock._lock, "removeStaleLockFile", lambda: (_ for _ in ()).throw(AssertionError("não deve remover lock vivo")))
+
+    assert lock.acquire() is False

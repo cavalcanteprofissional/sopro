@@ -108,8 +108,9 @@ Layout:
   models/<model_id>/        arquivos dos modelos baixados
   sopro.db                  banco SQLite (histórico, cache, configurações)
   sopro.db-wal / -shm       journal WAL (conexões por thread)
-  sopro.lock                trava de instância única (app principal)
-  sopro-demo.lock           trava separada do modo --demo
+  sopro.lock                trava de instância única (fallback não-Windows; no Windows é
+                            um mutex nomeado de sessão, sem arquivo)
+  sopro-demo.lock           trava separada do modo --demo (fallback não-Windows)
   logs/                     logs sem conteúdo de fala
 ```
 
@@ -138,9 +139,13 @@ Layout:
 - O banco em arquivo usa **uma conexão por thread** (`threading.local`), em modo WAL e com
   `busy_timeout`, permitindo que a thread de áudio grave detecções enquanto a UI lê o
   histórico. Bancos `:memory:` (testes) compartilham a conexão sob um `RLock`.
-- Uma **trava de instância única** (`QLockFile` em `%LOCALAPPDATA%\Sopro`) impede bandejas
-  duplicadas disputando o mesmo banco. A segunda execução sinaliza a instância existente por
-  um `QLocalServer` (que traz o hub para frente) e encerra sem abrir banco ou carregar modelo.
+- Uma **trava de instância única** impede bandejas duplicadas disputando o mesmo banco. No
+  Windows usa mutex nomeado de sessão (`Local\sopro-<modo>-<hash>`, liberado pelo SO em
+  crash/kill e sem expiração por tempo); em outros sistemas usa `QLockFile` em
+  `%LOCALAPPDATA%\Sopro` com obsolescência por tempo desativada e recuperação apenas de lock
+  órfão (mesmo host, PID morto). A segunda execução sinaliza a instância existente por um
+  `QLocalServer` (que traz o hub para frente, inclusive durante o startup) e encerra sem
+  abrir banco ou carregar modelo.
 - `--demo` usa um canal e uma trava próprios: roda em paralelo ao app real, mas não duplicado.
 
 ## 8. Relação com os requisitos
